@@ -1,11 +1,12 @@
 /* Browser client for the Jupiter Prediction API. Calls go straight from the
-   visitor's browser, so order building is checked against their own region. */
+   visitor's browser, so order building is checked against their own region.
+   They are sent without an API key on purpose: anything bundled for the
+   browser is public, so a key here would be handed to every visitor. The
+   keyed, higher-limit calls live in the server route /api/board. */
 
 const BASE = "https://api.jup.ag/prediction/v1";
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const MIN_ORDER_USD = 5;
-
-const KEY = process.env.NEXT_PUBLIC_JUP_API_KEY;
 
 export class JupError extends Error {
   constructor(
@@ -26,8 +27,7 @@ const FRIENDLY: Record<string, string> = {
 };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  if (KEY) headers["x-api-key"] = KEY;
+  const headers = { "content-type": "application/json" };
   const res = await fetch(`${BASE}${path}`, { ...init, headers });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
