@@ -1,26 +1,122 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: #17153f;
+  --color-night: #0a0920;
+  --color-board: #131138;
+  --color-rail: #3a3790;
+  --color-chalk: #fff8e7;
+  --color-mist: #a9a6d9;
+  --color-led: #ffb627;
+  --color-ticket: #ffd23f;
+  --color-pitch: #2fbf71;
+  --color-card: #f0343c;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-led: var(--font-doto), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #17153f;
+  color: #fff8e7;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Sports-broadcast lettering: Archivo pushed to its widest and heaviest. */
+.wide {
+  font-stretch: 125%;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.led {
+  font-family: var(--font-led);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Money and prices: wide tabular Archivo. The LED face is kept for scores. */
+.num {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Every panel sits on the scene like a sticker: ink outline, hard shadow. */
+.sticker {
+  border: 2.5px solid var(--color-night);
+  box-shadow: 5px 5px 0 var(--color-night);
+}
+
+.press {
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+.press:not(:disabled):active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--color-night);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ticket);
+  outline-offset: 2px;
+}
+.on-ticket :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+/* The tear line between a ticket and its stub. */
+.tear {
+  position: relative;
+  border-top: 2.5px dashed var(--color-ink);
+}
+.tear::before,
+.tear::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-night);
+}
+.tear::before {
+  left: -27px;
+}
+.tear::after {
+  right: -27px;
+}
+
+@keyframes live-dot {
+  50% {
+    opacity: 0.35;
   }
 }
+.live-dot {
+  animation: live-dot 1.2s ease-in-out infinite;
+}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+  .press {
+    transition: none;
+  }
 }
