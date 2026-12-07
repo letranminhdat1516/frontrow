@@ -1,0 +1,911 @@
+{
+ "data": [
+  {
+   "eventId": "POLY-1472340",
+   "isActive": true,
+   "isLive": false,
+   "category": "sports",
+   "subcategory": "nba",
+   "tags": [
+    "sports",
+    "nba",
+    "games",
+    "basketball"
+   ],
+   "metadata": {
+    "slug": "nba-mia-ind-2026-12-07",
+    "title": "Heat vs. Pacers",
+    "isLive": false,
+    "league": "NBA 2026",
+    "series": "polymarket",
+    "eventId": "POLY-1472340",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/super+cool+basketball+in+red+and+blue+wow.png",
+    "subtitle": "",
+    "closeTime": "2026-12-08T00:00:00Z"
+   },
+   "volumeUsd": "1055262000000",
+   "volume24hr": "1288547000000",
+   "beginAt": "1796688000",
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7415547-0",
+     "status": "open",
+     "result": null,
+     "title": "Heat",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 400000,
+      "sellYesPriceUsd": 390000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 506003
+     },
+     "team": {
+      "name": "Heat",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/NBA+Team+Logos/MIA.png",
+      "color": "#C02060",
+      "abbreviation": "mia"
+     },
+     "marketOptions": [
+      {
+       "label": "Heat",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7415547-1",
+     "status": "open",
+     "result": null,
+     "title": "Pacers",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 610000,
+      "sellYesPriceUsd": 600000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 506003
+     },
+     "team": {
+      "name": "Pacers",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/NBA+Team+Logos/IND.png",
+      "color": "#E0A020",
+      "abbreviation": "ind"
+     },
+     "marketOptions": [
+      {
+       "label": "Pacers",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    }
+   ]
+  },
+  {
+   "eventId": "POLY-1475122",
+   "isActive": true,
+   "isLive": false,
+   "category": "sports",
+   "subcategory": "ucl",
+   "tags": [
+    "sports",
+    "games",
+    "soccer",
+    "ucl"
+   ],
+   "metadata": {
+    "slug": "ucl-fcb-mnc-2026-12-08",
+    "title": "FC Barcelona vs. Manchester City FC",
+    "isLive": false,
+    "league": "UEFA Champions League 2025",
+    "series": "polymarket",
+    "eventId": "POLY-1475122",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/champions-league-pic-QIUFsL8vaDdq.png",
+    "subtitle": "",
+    "closeTime": "2026-12-08T20:00:00Z"
+   },
+   "volumeUsd": "183486000000",
+   "volume24hr": "92198000000",
+   "beginAt": "1796760000",
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7431444",
+     "status": "open",
+     "result": null,
+     "title": "FC Barcelona",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 500000,
+      "sellYesPriceUsd": 490000,
+      "sellNoPriceUsd": 500000,
+      "buyNoPriceUsd": 510000,
+      "volume": 113443
+     },
+     "team": {
+      "name": "FC Barcelona",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/team_logos/soccer/ucl/ucl_fcb_90000559.png",
+      "color": "#c4951c",
+      "abbreviation": "fcb"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7431445",
+     "status": "open",
+     "result": null,
+     "title": "Draw",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 220000,
+      "sellYesPriceUsd": 210000,
+      "sellNoPriceUsd": 780000,
+      "buyNoPriceUsd": 790000,
+      "volume": 44832
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7431446",
+     "status": "open",
+     "result": null,
+     "title": "Manchester City FC",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 300000,
+      "sellYesPriceUsd": 290000,
+      "sellNoPriceUsd": 700000,
+      "buyNoPriceUsd": 710000,
+      "volume": 25210
+     },
+     "team": {
+      "name": "Manchester City FC",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/team_logos/soccer/ucl/ucl_mnc_90000516.png",
+      "color": "#69abdd",
+      "abbreviation": "mnc"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7431577-0",
+     "status": "open",
+     "result": null,
+     "title": "Over",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 770000,
+      "sellYesPriceUsd": 730000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 0
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "O 7.5",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "total_corners"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7432218",
+     "status": "open",
+     "result": null,
+     "title": "Both Teams to Score",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 740000,
+      "sellYesPriceUsd": 730000,
+      "sellNoPriceUsd": 260000,
+      "buyNoPriceUsd": 270000,
+      "volume": 2033
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "both_teams_to_score"
+    }
+   ]
+  },
+  {
+   "eventId": "POLY-904907",
+   "isActive": true,
+   "isLive": false,
+   "category": "sports",
+   "subcategory": "epl",
+   "tags": [
+    "props",
+    "sports",
+    "soccer",
+    "premier-league",
+    "EPL",
+    "epl",
+    "games"
+   ],
+   "metadata": {
+    "slug": "premier-league-teams-relegated-2026-27",
+    "title": "Premier League: Teams relegated (2026-27)",
+    "isLive": false,
+    "series": "polymarket",
+    "eventId": "POLY-904907",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/soccer ball-bba4025f77.png",
+    "subtitle": "",
+    "closeTime": "2027-07-01T03:59:00Z"
+   },
+   "volumeUsd": "730392000000",
+   "volume24hr": "7157000000",
+   "beginAt": null,
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-3848382",
+     "status": "open",
+     "result": null,
+     "title": "Ipswich Town",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 590000,
+      "sellYesPriceUsd": 540000,
+      "sellNoPriceUsd": 410000,
+      "buyNoPriceUsd": 460000,
+      "volume": 17599
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": null
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-3848373",
+     "status": "open",
+     "result": null,
+     "title": "Crystal Palace",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 570000,
+      "sellYesPriceUsd": 560000,
+      "sellNoPriceUsd": 430000,
+      "buyNoPriceUsd": 440000,
+      "volume": 26003
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": null
+    }
+   ]
+  },
+  {
+   "eventId": "POLY-1514306",
+   "isActive": true,
+   "isLive": true,
+   "category": "sports",
+   "subcategory": "atp",
+   "tags": [
+    "tennis",
+    "sports",
+    "games",
+    "atp"
+   ],
+   "metadata": {
+    "slug": "atp-heredia-osorio-2026-12-07",
+    "title": "La Paz: Samuel Heredia vs Juan Sebastian Osorio",
+    "isLive": false,
+    "league": "ATP",
+    "series": "polymarket",
+    "eventId": "POLY-1514306",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/atp-tour-b4390c4fb8.jpg",
+    "subtitle": "",
+    "closeTime": "2026-12-14T16:00:00Z"
+   },
+   "volumeUsd": "120642000000",
+   "volume24hr": "120609000000",
+   "beginAt": "1796677800",
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7623260-0",
+     "status": "open",
+     "result": null,
+     "title": "Samuel Heredia",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 210000,
+      "sellYesPriceUsd": 200000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 119372
+     },
+     "team": {
+      "name": "Samuel Heredia",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/country-flags/col.png",
+      "color": "#e0bf3e",
+      "abbreviation": "heredia"
+     },
+     "marketOptions": [
+      {
+       "label": "Samuel Heredia",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7623260-1",
+     "status": "open",
+     "result": null,
+     "title": "Juan Sebastian Osorio",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 800000,
+      "sellYesPriceUsd": 790000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 119372
+     },
+     "team": {
+      "name": "Juan Sebastian Osorio",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/country-flags/col.png",
+      "color": "#e0bf3e",
+      "abbreviation": "osorio"
+     },
+     "marketOptions": [
+      {
+       "label": "Juan Sebastian Osorio",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7623433-0",
+     "status": "open",
+     "result": null,
+     "title": "Over 2.5",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 1000000,
+      "sellYesPriceUsd": 999000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 5
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Over 2.5",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "tennis_set_totals"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7623433-1",
+     "status": "open",
+     "result": null,
+     "title": "Under 2.5",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 1000,
+      "sellYesPriceUsd": 0,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 5
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Under 2.5",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "tennis_set_totals"
+    }
+   ]
+  },
+  {
+   "eventId": "POLY-1520265",
+   "isActive": true,
+   "isLive": true,
+   "category": "sports",
+   "subcategory": "itf",
+   "tags": [
+    "tennis",
+    "sports",
+    "games",
+    "itf"
+   ],
+   "metadata": {
+    "slug": "itf-fu3-sharab1-2026-12-07",
+    "title": "W50 Punta Cana: Kairrie Fu vs Kate Sharabura",
+    "isLive": false,
+    "league": "ITF",
+    "series": "polymarket",
+    "eventId": "POLY-1520265",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/itf-5206dc6c54.png",
+    "subtitle": "",
+    "closeTime": "2026-12-14T17:00:00Z"
+   },
+   "volumeUsd": "21748000000",
+   "volume24hr": "21748000000",
+   "beginAt": "1796677327.923",
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7648189-0",
+     "status": "open",
+     "result": null,
+     "title": "Kairrie Fu",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 1000000,
+      "sellYesPriceUsd": 999000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 23585
+     },
+     "team": {
+      "name": "Kairrie Fu",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/country-flags/un.png",
+      "color": null,
+      "abbreviation": "fu3"
+     },
+     "marketOptions": [
+      {
+       "label": "Kairrie Fu",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7648189-1",
+     "status": "open",
+     "result": null,
+     "title": "Kate Sharabura",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 1000,
+      "sellYesPriceUsd": 0,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 23585
+     },
+     "team": {
+      "name": "Kate Sharabura",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/country-flags/un.png",
+      "color": null,
+      "abbreviation": "sharab1"
+     },
+     "marketOptions": [
+      {
+       "label": "Kate Sharabura",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    }
+   ]
+  },
+  {
+   "eventId": "POLY-724732",
+   "isActive": true,
+   "isLive": true,
+   "category": "sports",
+   "subcategory": "ukr1",
+   "tags": [
+    "sports",
+    "games",
+    "soccer",
+    "ukraine-premier-liha",
+    "ukr1"
+   ],
+   "metadata": {
+    "slug": "ukr1-dyn-liv-2026-08-02",
+    "title": "FK Dynamo Kyiv vs. FK Livyi Bereh",
+    "isLive": false,
+    "league": "Ukraine Premier Liha",
+    "series": "polymarket",
+    "eventId": "POLY-724732",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/soccer-leagues/ukr1.png",
+    "subtitle": "",
+    "closeTime": "2026-12-02T11:00:00Z"
+   },
+   "volumeUsd": "40935000000",
+   "volume24hr": "6064000000",
+   "beginAt": "1796209200",
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-2998861",
+     "status": "open",
+     "result": null,
+     "title": "FK Dynamo Kyiv",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 680000,
+      "sellYesPriceUsd": 540000,
+      "sellNoPriceUsd": 320000,
+      "buyNoPriceUsd": 460000,
+      "volume": 6597
+     },
+     "team": {
+      "name": "FK Dynamo Kyiv",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/FK Dynamo Kyiv-c8414d27cd.png",
+      "color": "#1963ae",
+      "abbreviation": "dyn"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-2998863",
+     "status": "open",
+     "result": null,
+     "title": "Draw",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 310000,
+      "sellYesPriceUsd": 220000,
+      "sellNoPriceUsd": 690000,
+      "buyNoPriceUsd": 780000,
+      "volume": 23527
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-2998864",
+     "status": "open",
+     "result": null,
+     "title": "FK Livyi Bereh",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 180000,
+      "sellYesPriceUsd": 110000,
+      "sellNoPriceUsd": 820000,
+      "buyNoPriceUsd": 890000,
+      "volume": 10810
+     },
+     "team": {
+      "name": "FK Livyi Bereh",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/team_logos/ukr1/fk-livyi-bereh.png",
+      "color": "#f3c54c",
+      "abbreviation": "liv"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-3041340-1",
+     "status": "open",
+     "result": null,
+     "title": "Under",
+     "isTeamMarket": true,
+     "pricing": {
+      "buyYesPriceUsd": 1000000,
+      "sellYesPriceUsd": 0,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 0,
+      "volume": 1
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "U 13.5",
+       "buyYes": true
+      }
+     ],
+     "sportsMarketType": "total_corners"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-2999075",
+     "status": "open",
+     "result": null,
+     "title": "FK Livyi Bereh",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 1000000,
+      "sellYesPriceUsd": 0,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 1000000,
+      "volume": 0
+     },
+     "team": {
+      "name": "FK Livyi Bereh",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/team_logos/ukr1/fk-livyi-bereh.png",
+      "color": "#f3c54c",
+      "abbreviation": "liv"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "soccer_second_half_result"
+    }
+   ]
+  },
+  {
+   "eventId": "POLY-1477326",
+   "isActive": true,
+   "isLive": true,
+   "category": "sports",
+   "subcategory": "ja2",
+   "tags": [
+    "sports",
+    "games",
+    "soccer",
+    "japan-j2-league",
+    "ja2"
+   ],
+   "metadata": {
+    "slug": "ja2-imb-oit-2026-12-06",
+    "title": "FC Imabari vs. Ōita Trinita",
+    "isLive": false,
+    "league": "Japan J2 League",
+    "series": "polymarket",
+    "eventId": "POLY-1477326",
+    "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/japan-j2-leauge-69530d7b40.png",
+    "subtitle": "",
+    "closeTime": "2026-12-06T06:00:00Z"
+   },
+   "volumeUsd": "85760000000",
+   "volume24hr": "2131000000",
+   "beginAt": "1796536800",
+   "markets": [
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7443735",
+     "status": "open",
+     "result": null,
+     "title": "Draw",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 994000,
+      "sellYesPriceUsd": 932000,
+      "sellNoPriceUsd": 6000,
+      "buyNoPriceUsd": 68000,
+      "volume": 71138
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7443734",
+     "status": "open",
+     "result": null,
+     "title": "FC Imabari",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 104000,
+      "sellYesPriceUsd": 0,
+      "sellNoPriceUsd": 896000,
+      "buyNoPriceUsd": 1000000,
+      "volume": 6033
+     },
+     "team": {
+      "name": "FC Imabari",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/FC Imabari-dac840a0dd.png",
+      "color": "#4c409c",
+      "abbreviation": "imb"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7443736",
+     "status": "open",
+     "result": null,
+     "title": "Ōita Trinita",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 64000,
+      "sellYesPriceUsd": 0,
+      "sellNoPriceUsd": 936000,
+      "buyNoPriceUsd": 1000000,
+      "volume": 8589
+     },
+     "team": {
+      "name": "Ōita Trinita",
+      "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/Ōita Trinita-d3b23fb913.png",
+      "color": "#2d3fb9",
+      "abbreviation": "oit"
+     },
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "moneyline"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7444650",
+     "status": "open",
+     "result": null,
+     "title": "FC Imabari 0 - 0 Ōita Trinita",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 1000000,
+      "sellYesPriceUsd": 901000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 99000,
+      "volume": 1149
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "soccer_exact_score"
+    },
+    {
+     "provider": "polymarket",
+     "marketId": "POLY-7444648",
+     "status": "open",
+     "result": null,
+     "title": "Draw",
+     "isTeamMarket": false,
+     "pricing": {
+      "buyYesPriceUsd": 1000000,
+      "sellYesPriceUsd": 801000,
+      "sellNoPriceUsd": 0,
+      "buyNoPriceUsd": 199000,
+      "volume": 0
+     },
+     "team": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ],
+     "sportsMarketType": "soccer_halftime_result"
+    }
+   ]
+  }
+ ]
+}
