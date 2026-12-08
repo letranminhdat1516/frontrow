@@ -152,13 +152,20 @@ async function fund() {
   if (!keypair) return;
   const address = keypair.publicKey.toBase58();
   await readBalances();
+  let faucetFailed = false;
   if (useDevnet.getState().usdc < LOW_USDC) {
     // The pm-AMM faucet mints test USDC and opens the token account.
-    await post(DEVNET.faucetUrl, { wallet: address, role: "player" }).catch(() => null);
+    await post(DEVNET.faucetUrl, { wallet: address, role: "player" }).catch(() => {
+      faucetFailed = true;
+    });
   }
-  if (useDevnet.getState().sol < LOW_SOL) {
+  const needsSol = useDevnet.getState().sol < LOW_SOL;
+  if (needsSol || faucetFailed) {
     // Fees are paid in devnet SOL, which Front Row's own server hands out.
-    await post("/api/devnet/fund", { wallet: address });
+    // It also lends a smaller test USDC stake when the faucet is at its cap.
+    await post("/api/devnet/fund", { wallet: address }).catch((err) => {
+      if (needsSol) throw err;
+    });
   }
   for (let i = 0; i < 8; i++) {
     await readBalances();

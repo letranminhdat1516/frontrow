@@ -4,7 +4,7 @@ import { STATIC_SITE } from "@/lib/site";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useState } from "react";
-import { useDevnet } from "@/lib/devnet";
+import { startDevnet, useDevnet } from "@/lib/devnet";
 import { money, signed } from "@/lib/format";
 import { explorerAccount } from "@/lib/pmamm/constants";
 import { usePractice, useUI, type Mode } from "@/lib/store";
@@ -115,14 +115,25 @@ function WalletButton() {
 
 /** The test wallet made for this visitor: its balance and a link to it on chain. */
 function TestWallet() {
-  const { status, address, usdc } = useDevnet();
+  const { status, address, usdc, error } = useDevnet();
+  if (status === "error") {
+    return (
+      <button
+        type="button"
+        onClick={() => void startDevnet()}
+        title={error ?? "The test wallet could not be set up."}
+        className="sticker press rounded-lg bg-board px-3 py-1.5 text-left"
+      >
+        <p className="text-[11px] font-semibold text-mist">Test wallet not ready</p>
+        <p className="text-sm font-bold text-led">Try again</p>
+      </button>
+    );
+  }
   if (status !== "ready" || !address) {
     return (
       <div className="sticker rounded-lg bg-board px-3 py-1.5">
         <p className="text-[11px] font-semibold text-mist">Test wallet</p>
-        <p className="text-sm font-bold text-led">
-          {status === "error" ? "Not ready" : "Setting up"}
-        </p>
+        <p className="text-sm font-bold text-led">Setting up</p>
       </div>
     );
   }

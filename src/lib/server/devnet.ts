@@ -376,7 +376,7 @@ export async function ensureMarket(req: OpenRequest, ip: string): Promise<Devnet
   return job;
 }
 
-/** Send a new player enough devnet SOL to pay for a few dozen trades. */
+/** Send a player enough devnet SOL for a few dozen trades, and test USDC if the faucet gave none. */
 export async function fundPlayer(
   address: string,
   ip: string,
@@ -415,32 +415,35 @@ export async function fundPlayer(
   // does not mean it failed), so the slots are only handed back before that.
   let submitted = false;
   try {
-    const have = (await connection.getBalance(player)) / LAMPORTS_PER_SOL;
-    if (have >= PLAYER_LOW_SOL) {
-      release(...all);
-      return { sent: false };
-    }
-    const reserve = (await connection.getBalance(builder.publicKey)) / LAMPORTS_PER_SOL;
-    if (reserve < PLAYER_RESERVE_SOL + PLAYER_SOL) {
-      throw new DevnetError(
-        "Front Row is out of test SOL for new players. Practice mode still works.",
-        503,
-      );
-    }
-    const tx = new Transaction().add(
-      SystemProgram.transfer({
-        fromPubkey: builder.publicKey,
-        toPubkey: player,
-        lamports: Math.round(PLAYER_SOL * LAMPORTS_PER_SOL),
-      }),
-    );
+    const needsSol = (await connection.getBalance(player)) / LAMPORTS_PER_SOL < PLAYER_LOW_SOL;
     // The browser asks the pm-AMM faucet for test USDC before it calls this.
     // A player who still has none met the faucet's daily cap, so the builder
     // lends a smaller stake from its own balance while it can spare it.
-    if (
+    const needsUsdc =
       (await usdcBalance(connection, player)) < MIN_PLAYER_USDC &&
-      (await usdcBalance(connection, builder.publicKey)) >= USDC_RESERVE + PLAYER_USDC
-    ) {
+      (await usdcBalance(connection, builder.publicKey)) >= USDC_RESERVE + PLAYER_USDC;
+    if (!needsSol && !needsUsdc) {
+      release(...all);
+      return { sent: false };
+    }
+    const tx = new Transaction();
+    if (needsSol) {
+      const reserve = (await connection.getBalance(builder.publicKey)) / LAMPORTS_PER_SOL;
+      if (reserve < PLAYER_RESERVE_SOL + PLAYER_SOL) {
+        throw new DevnetError(
+          "Front Row is out of test SOL for new players. Practice mode still works.",
+          503,
+        );
+      }
+      tx.add(
+        SystemProgram.transfer({
+          fromPubkey: builder.publicKey,
+          toPubkey: player,
+          lamports: Math.round(PLAYER_SOL * LAMPORTS_PER_SOL),
+        }),
+      );
+    }
+    if (needsUsdc) {
       const mint = new PublicKey(DEVNET.usdcMint);
       const to = getAssociatedTokenAddressSync(mint, player);
       tx.add(
