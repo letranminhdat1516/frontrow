@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   ...(pages
     ? { output: "export" as const, basePath: "/frontrow", distDir: ".next-pages", images: { unoptimized: true } }
     : { cacheComponents: true, partialPrefetching: true }),
+  // STANDALONE=1 builds the self-contained server that runs on a plain VPS.
+  ...(process.env.STANDALONE === "1" ? { output: "standalone" as const, distDir: ".next-vps" } : {}),
   turbopack: {
     resolveAlias: {
       // @anchor-lang/core references Node's fs in its browser build.

@@ -1,6 +1,10 @@
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { PmAmmClient } from "@pm-amm/sdk";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  createTransferInstruction,
+  getAssociatedTokenAddressSync,
+} from "@solana/spl-token";
 import {
   Connection,
   Keypair,
@@ -12,7 +16,8 @@ import {
 } from "@solana/web3.js";
 import nacl from "tweetnacl";
 import { DEVNET, MARKET_PREFIX, openMessage } from "../pmamm/constants";
-import { marketState } from "../pmamm/helpers";
+import { fetchMarkets, marketState } from "../pmamm/helpers";
+import type { MarketAccount } from "@pm-amm/sdk";
 import type { DevnetMarket, Sport } from "../types";
 import { getBoard, jupiterResult } from "./board";
 import { giveBack, take } from "./limits";
@@ -27,6 +32,10 @@ const SEED_USDC = 60;
 const MARKET_COST_SOL = 0.06;
 const PLAYER_SOL = 0.02;
 const PLAYER_LOW_SOL = 0.005;
+/** Test USDC sent to a new player when the pm-AMM faucet has hit its daily cap. */
+const PLAYER_USDC = 50;
+/** The builder keeps this much test USDC back for seeding markets. */
+const USDC_RESERVE = 150;
 const HOUR = 3_600_000;
 /** Below this the builder stops opening markets, so it can still settle the
     open ones and top up players. */
@@ -98,26 +107,58 @@ let listAt = 0;
 let listData: DevnetMarket[] = [];
 let listPending: Promise<DevnetMarket[]> | null = null;
 
+function describe(publicKey: PublicKey, account: MarketAccount, now: number): DevnetMarket | null {
+  const name = Buffer.from(account.name).toString("utf8").replace(/\0+$/, "");
+  if (!name.startsWith(MARKET_PREFIX)) return null;
+  const state = marketState(account, now);
+  return {
+    pda: publicKey.toBase58(),
+    id: Number(account.marketId),
+    key: name.slice(MARKET_PREFIX.length),
+    yesMint: account.yesMint.toBase58(),
+    endTs: account.endTs.toNumber(),
+    resolved: state.resolved,
+    winner: state.winner,
+    price: state.price,
+    expired: state.expired,
+  };
+}
+
+/** Markets this server opened, by address. The RPC's program-wide listing can
+    lag minutes behind a new account, so these are read directly as well. */
+const opened = new Map<string, number>();
+const OPENED_KEEP_MS = 6 * HOUR;
+
 async function readMarkets(): Promise<DevnetMarket[]> {
   const { client, builder } = setup();
-  const all = await client.fetchAllMarkets(443);
+  // The program holds every team's markets. Ask only for the ones this
+  // builder owns: the authority sits right after the 8-byte discriminator.
+  const listing = client.program.account as unknown as {
+    market: {
+      all(filters: unknown[]): Promise<{ publicKey: PublicKey; account: MarketAccount }[]>;
+    };
+  };
+  const all = await listing.market.all([
+    { dataSize: 443 },
+    { memcmp: { offset: 8, bytes: builder.publicKey.toBase58() } },
+  ]);
   const now = Math.floor(Date.now() / 1000);
   const out: DevnetMarket[] = [];
+  const seen = new Set<string>();
   for (const { publicKey, account } of all) {
-    if (!account.authority.equals(builder.publicKey)) continue;
-    const name = Buffer.from(account.name).toString("utf8").replace(/\0+$/, "");
-    if (!name.startsWith(MARKET_PREFIX)) continue;
-    const state = marketState(account, now);
-    out.push({
-      pda: publicKey.toBase58(),
-      id: Number(account.marketId),
-      key: name.slice(MARKET_PREFIX.length),
-      yesMint: account.yesMint.toBase58(),
-      endTs: account.endTs.toNumber(),
-      resolved: state.resolved,
-      winner: state.winner,
-      price: state.price,
-      expired: state.expired,
+    const market = describe(publicKey, account, now);
+    if (!market) continue;
+    seen.add(market.pda);
+    out.push(market);
+  }
+  for (const [pda, at] of opened) if (Date.now() - at > OPENED_KEEP_MS) opened.delete(pda);
+  const missing = [...opened.keys()].filter((pda) => !seen.has(pda));
+  if (missing.length) {
+    const keys = missing.map((pda) => new PublicKey(pda));
+    const accounts = await fetchMarkets(client, keys);
+    accounts.forEach((account, i) => {
+      const market = account ? describe(keys[i], account, now) : null;
+      if (market) out.push(market);
     });
   }
   return out.sort((a, b) => b.endTs - a.endTs);
@@ -141,20 +182,51 @@ export async function listMarkets(force = false): Promise<DevnetMarket[]> {
 }
 
 let settling = false;
+/** Settled markets whose seed liquidity is already back with the builder. */
+const reclaimed = new Set<string>();
 
-/** Resolve closed markets from Jupiter's result. Two per pass at most, so a
-    backlog cannot hold up the request that triggered it. */
+/** Take the builder's seed liquidity back out of a settled market, so the
+    same test USDC can seed the next one. */
+async function reclaim(client: PmAmmClient, connection: Connection, owner: PublicKey, m: DevnetMarket) {
+  const pda = new PublicKey(m.pda);
+  const position = await client.fetchLpPosition(pda, owner);
+  if (!position || position.shares.isZero()) return;
+  const account = await client.fetchMarket(pda);
+  if (!account) return;
+  await client.send.claimLpResiduals(pda).catch(() => null);
+  const held = async (mint: PublicKey) =>
+    Number(
+      (await connection.getTokenAccountBalance(getAssociatedTokenAddressSync(mint, owner)).catch(() => null))
+        ?.value.amount ?? 0,
+    );
+  const pairs = Math.min(await held(account.yesMint), await held(account.noMint));
+  if (pairs > 0) await client.send.redeemPair(pda, pairs);
+  if ((await held(account.yesMint)) + (await held(account.noMint)) > 0) {
+    await client.send.claimWinnings(pda).catch(() => null);
+  }
+}
+
+/** Resolve closed markets from Jupiter's result, then take the seed back.
+    Two of each per pass at most, so a backlog cannot hold up the request
+    that triggered it. */
 async function settleDue(markets: DevnetMarket[]) {
   if (settling) return;
   settling = true;
   try {
-    const { client } = setup();
+    const { client, builder, connection } = setup();
     const due = markets.filter((m) => m.expired && !m.resolved).slice(0, 2);
     for (const m of due) {
       const result = await jupiterResult(m.key).catch(() => null);
       if (!result) continue;
       await client.send.resolveMarket(new PublicKey(m.pda), result);
       listAt = 0;
+    }
+    const settled = markets.filter((m) => m.resolved && !reclaimed.has(m.pda)).slice(0, 2);
+    for (const m of settled) {
+      reclaimed.add(m.pda);
+      await reclaim(client, connection, builder.publicKey, m).catch((err) =>
+        console.error("devnet reclaim failed:", err instanceof Error ? err.message : err),
+      );
     }
   } catch (err) {
     console.error("devnet settle failed:", err instanceof Error ? err.message : err);
@@ -278,8 +350,16 @@ export async function ensureMarket(req: OpenRequest, ip: string): Promise<Devnet
       initialPriceBps: Math.min(9_700, Math.max(300, Math.round(ask * 10_000))),
       depositUsdc: SEED_USDC,
     });
-    const fresh = await listMarkets(true);
-    const market = fresh.find((m) => m.pda === created.marketPda);
+    // Read the new account by its address: the program-wide listing can lag.
+    opened.set(created.marketPda, Date.now());
+    const pda = new PublicKey(created.marketPda);
+    let market: DevnetMarket | null = null;
+    for (let i = 0; i < 6 && !market; i++) {
+      const account = await client.fetchMarket(pda).catch(() => null);
+      market = account ? describe(pda, account, Math.floor(Date.now() / 1000)) : null;
+      if (!market) await new Promise((r) => setTimeout(r, 1_000));
+    }
+    listAt = 0;
     if (!market) throw new DevnetError("The market was opened but is not readable yet. Try again.", 502);
     return market;
   })()
@@ -354,6 +434,25 @@ export async function fundPlayer(
         lamports: Math.round(PLAYER_SOL * LAMPORTS_PER_SOL),
       }),
     );
+    // The browser asks the pm-AMM faucet for test USDC before it calls this.
+    // A player who still has none met the faucet's daily cap, so the builder
+    // lends a smaller stake from its own balance while it can spare it.
+    if (
+      (await usdcBalance(connection, player)) < MIN_PLAYER_USDC &&
+      (await usdcBalance(connection, builder.publicKey)) >= USDC_RESERVE + PLAYER_USDC
+    ) {
+      const mint = new PublicKey(DEVNET.usdcMint);
+      const to = getAssociatedTokenAddressSync(mint, player);
+      tx.add(
+        createAssociatedTokenAccountIdempotentInstruction(builder.publicKey, to, player, mint),
+        createTransferInstruction(
+          getAssociatedTokenAddressSync(mint, builder.publicKey),
+          to,
+          builder.publicKey,
+          PLAYER_USDC * 1_000_000,
+        ),
+      );
+    }
     submitted = true;
     const signature = await sendAndConfirmTransaction(connection, tx, [builder], {
       commitment: "confirmed",

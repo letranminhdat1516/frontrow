@@ -4,13 +4,13 @@ Front Row shows your prediction market positions as live 3D stadiums. Every posi
 
 [![The opening of the demo video: the app with three devnet positions held while the Warriors score](docs/demo.gif)](https://drive.google.com/file/d/1uLPUSbcFawe2XCzLe8dHdSZH4FqnoQQ5/view)
 
-[Try it live](https://letranminhdat1516.github.io/frontrow/) | [Watch the demo video (2 min 18 s)](https://drive.google.com/file/d/1uLPUSbcFawe2XCzLe8dHdSZH4FqnoQQ5/view) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
+[Try it live](https://frontrow.letranminhdat.com/) | [Watch the demo video (2 min 18 s)](https://drive.google.com/file/d/1uLPUSbcFawe2XCzLe8dHdSZH4FqnoQQ5/view) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
 
 Built for the Solana "Perps and Prediction Markets" hackathon, December 2026.
 
 The video plays in the browser from Google Drive. The full-quality file is on the [releases page](https://github.com/letranminhdat1516/frontrow/releases/tag/demo).
 
-The live copy runs on GitHub Pages, which serves files only. It has the full 3D board with live scores, practice mode and real-money mode. Devnet mode needs this app's server, so it is in the video and in a local run, not on the live copy.
+The live copy at https://frontrow.letranminhdat.com/ is the full app with devnet mode, on a small VPS behind Cloudflare. A [static mirror on GitHub Pages](https://letranminhdat1516.github.io/frontrow/) has the board, practice mode and real-money mode, without devnet.
 
 ## Contents
 
@@ -76,7 +76,7 @@ Soccer, basketball, tennis, American football and hockey each have their own pit
 | Prices | Each side's own pm-AMM pool, opened at Jupiter's price | Live Jupiter asks and bids | Live Jupiter asks and bids |
 | Settlement | On chain, from the real result | Checked against the real result | On chain, $1 per winning contract |
 
-New visitors start on devnet. If devnet does not answer, the app drops to practice and says so. The static copy on GitHub Pages starts on practice and leaves devnet out.
+New visitors start on devnet. If devnet does not answer, the app drops to practice and says so. The static mirror on GitHub Pages starts on practice and leaves devnet out.
 
 ## How it uses Solana
 
@@ -88,10 +88,10 @@ Scores, clocks and real-world prices for every mode come from the [Jupiter Predi
 
 Devnet trades run on [pm-AMM](https://predict-pm-amm.dev), an open prediction-market program (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`).
 
-1. On first visit the browser creates a keypair and keeps it in local storage. The pm-AMM faucet sends it 1,000 test USDC and Front Row's server sends 0.02 devnet SOL for fees.
+1. On first visit the browser creates a keypair and keeps it in local storage. The pm-AMM faucet sends it 1,000 test USDC and Front Row's server sends 0.02 devnet SOL for fees. If the faucet has hit its daily cap, the server lends 50 test USDC from its own balance.
 2. The first time anyone buys a side, the browser wallet signs a request and the server opens a pm-AMM market for it, named `FR|<Jupiter market id>`, seeded with 60 test USDC and priced at Jupiter's current ask. YES on that market means the side wins. Markets are found again by name, so there is no database.
 3. A buy is a `swap` from test USDC to YES tokens, signed in the browser by the visitor's wallet. Cash-out is the swap back. Both show up in the feed with a Solana Explorer link.
-4. When a market's trading window closes, the server reads the result from Jupiter and calls `resolveMarket`. Holders of the winning side claim one test dollar per token.
+4. When a market's trading window closes, the server reads the result from Jupiter and calls `resolveMarket`. Holders of the winning side claim one test dollar per token. The server then takes its seed liquidity back out of the settled market and uses it for the next one.
 
 The server wallet only holds devnet SOL, but an empty one would stop the mode working, so its two spending routes are rationed. Opening a market needs a fresh signature from a wallet that holds test USDC, and both routes are limited per wallet, per address and per hour. Below 1 SOL the server stops opening markets and keeps the rest for settling the open ones.
 
@@ -116,6 +116,8 @@ pnpm dev
 Open http://localhost:3000. Practice and real-money modes need no setup.
 
 Devnet mode needs one devnet-only keypair on the server, with some devnet SOL from https://faucet.solana.com. Copy `.env.example` to `.env.local` and set `DEVNET_BUILDER_KEY`. Without it the app falls back to practice.
+
+To host it on your own server, `STANDALONE=1 pnpm build` writes a self-contained Node server to `.next-vps/standalone`. Copy `.next-vps/static` and `public` into it and run `node server.js` behind a reverse proxy, with `TRUSTED_PROXY_HOPS` set to the number of proxies in front.
 
 Every setting is optional:
 
@@ -163,12 +165,15 @@ The browser checks drive headless Chrome through four runs:
 - Real mode against the live Jupiter API with an empty test wallet: the wallet connects, positions load, the order reaches Jupiter, Jupiter refuses it for lack of funds, and the app says so in plain words without asking for a signature.
 - Real mode with Jupiter's order endpoints replaced by stand-ins shaped like its documented responses: the order carries the right owner, market, side, stake and mint; the wallet signs once; the signature verifies against the wallet's key; the position shows up as a seat; cash-out does the same in reverse.
 
+On the live copy, on 8 December: a new visitor received a funded devnet wallet while the pm-AMM faucet was at its daily cap, and a buy and a cash-out from a test wallet both landed on devnet without error.
+
 Settlement was checked separately on devnet: a five-minute market named after a Jupiter market that had already resolved was opened, bought into, left to close, settled by the app's server from Jupiter's result, and claimed. The demo video shows that claim.
 
 ## Not done yet
 
 - No mainnet trade has been placed with real funds. The stand-in run proves this app's side of the Jupiter exchange, not Jupiter's.
-- The hosted copy is static, so it has no devnet mode. Devnet needs a server that holds the market-opening keypair, and that server is not hosted yet.
+- The live copy runs on one small VPS. Its rate limits are kept in memory, so they reset when the server restarts.
+- New players get 1,000 test USDC from the pm-AMM faucet. When that faucet has hit its daily cap they get 50 from this app's server instead, and only while the server can spare it.
 - Devnet markets have thin test liquidity, so a $50 buy moves the price a long way.
 - Devnet mode reads the public devnet RPC, which rate-limits. A busy day would need a dedicated endpoint.
 - The mainnet payout claim has no browser check.

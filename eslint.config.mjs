@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-pages/**",
+    ".next-vps/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
