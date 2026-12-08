@@ -2,11 +2,13 @@
 
 Front Row shows your prediction market positions as live 3D stadiums. Every position you hold sits on one screen next to its live score, and every trade is a Solana transaction.
 
-[![The opening of the demo video: the app with three devnet positions held while the Warriors score](docs/demo.gif)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo)
+[![The opening of the demo video: the app with three devnet positions held while the Warriors score](docs/demo.gif)](https://drive.google.com/file/d/1uLPUSbcFawe2XCzLe8dHdSZH4FqnoQQ5/view)
 
-[Try it live](https://letranminhdat1516.github.io/frontrow/) | [Watch the demo video (2 min 18 s)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
+[Try it live](https://letranminhdat1516.github.io/frontrow/) | [Watch the demo video (2 min 18 s)](https://drive.google.com/file/d/1uLPUSbcFawe2XCzLe8dHdSZH4FqnoQQ5/view) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
 
 Built for the Solana "Perps and Prediction Markets" hackathon, December 2026.
+
+The video plays in the browser from Google Drive. The full-quality file is on the [releases page](https://github.com/letranminhdat1516/frontrow/releases/tag/demo).
 
 The live copy runs on GitHub Pages, which serves files only. It has the full 3D board with live scores, practice mode and real-money mode. Devnet mode needs this app's server, so it is in the video and in a local run, not on the live copy.
 
@@ -180,7 +182,7 @@ The hackathon judges four things. This is where each one is answered.
 | Criterion | Where to look |
 | --- | --- |
 | A real user and problem | [The problem](#the-problem). The brief comes from Solana's own Request for Startups |
-| A working end-to-end demo | The [demo video](https://github.com/letranminhdat1516/frontrow/releases/tag/demo) buys, cashes out, settles and claims on devnet, and opens one buy on Solana Explorer. `FRONTROW_DEVNET=1 pnpm e2e` repeats the buy and cash-out and looks both transactions up on chain |
+| A working end-to-end demo | The [demo video](https://drive.google.com/file/d/1uLPUSbcFawe2XCzLe8dHdSZH4FqnoQQ5/view) buys, cashes out, settles and claims on devnet, and opens one buy on Solana Explorer. `FRONTROW_DEVNET=1 pnpm e2e` repeats the buy and cash-out and looks both transactions up on chain |
 | A reason it belongs on Solana | [How it uses Solana](#how-it-uses-solana). Both market layers it trades on, pm-AMM and Jupiter's prediction markets, are Solana programs, so the app needed no contract of its own |
 | Quality of execution | [How it was checked](#how-it-was-checked) and [Not done yet](#not-done-yet) |
 
