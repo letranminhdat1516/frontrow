@@ -10,10 +10,12 @@ import {
   Transaction,
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
-import { DEVNET, MARKET_PREFIX } from "../pmamm/constants";
+import nacl from "tweetnacl";
+import { DEVNET, MARKET_PREFIX, openMessage } from "../pmamm/constants";
 import { marketState } from "../pmamm/helpers";
 import type { DevnetMarket, Sport } from "../types";
 import { getBoard, jupiterResult } from "./board";
+import { giveBack, take } from "./limits";
 
 /* Server side of devnet mode. One devnet-only "builder" wallet opens a pm-AMM
    market the first time someone wants to trade a side, settles it from
@@ -25,7 +27,22 @@ const SEED_USDC = 60;
 const MARKET_COST_SOL = 0.06;
 const PLAYER_SOL = 0.02;
 const PLAYER_LOW_SOL = 0.005;
-const FUNDS_PER_MINUTE = 20;
+const HOUR = 3_600_000;
+/** Below this the builder stops opening markets, so it can still settle the
+    open ones and top up players. */
+const MARKET_RESERVE_SOL = 1;
+/** Below this it stops topping up players and only settles. */
+const PLAYER_RESERVE_SOL = 0.2;
+const MARKETS_PER_HOUR = 24;
+const MARKETS_PER_IP_PER_HOUR = 8;
+const FUNDS_PER_HOUR = 60;
+const FUNDS_PER_IP_PER_HOUR = 4;
+/** A market-open request must be signed this recently. The window is wide
+    because it is checked against the visitor's own clock; replaying a request
+    is harmless, since a side's market is only ever opened once. */
+const SIGNATURE_WINDOW_MS = 600_000;
+/** The asking wallet must hold at least this much test USDC. */
+const MIN_PLAYER_USDC = 1;
 
 /** How long after kick-off a market stays open for trading. */
 const PLAY_SECS: Record<Sport, number> = {
@@ -154,10 +171,41 @@ async function usdcBalance(connection: Connection, owner: PublicKey): Promise<nu
     .catch(() => 0);
 }
 
+export interface OpenRequest {
+  key: string;
+  wallet: string;
+  ts: number;
+  signature: string;
+}
+
+/** Proof that the request comes from a wallet that is set up to trade: the
+    wallet signed this exact request a moment ago and holds test USDC. */
+async function checkPlayer(req: OpenRequest, connection: Connection) {
+  let player: PublicKey;
+  let signature: Uint8Array;
+  try {
+    player = new PublicKey(req.wallet);
+    signature = Uint8Array.from(Buffer.from(req.signature, "base64"));
+  } catch {
+    throw new DevnetError("That request is not signed by a Solana wallet.", 401);
+  }
+  if (!Number.isFinite(req.ts) || Math.abs(Date.now() - req.ts) > SIGNATURE_WINDOW_MS) {
+    throw new DevnetError("That request is too old. Try again.", 401);
+  }
+  const message = new TextEncoder().encode(openMessage(req.key, req.ts));
+  if (signature.length !== 64 || !nacl.sign.detached.verify(message, signature, player.toBytes())) {
+    throw new DevnetError("That request is not signed by its wallet.", 401);
+  }
+  if ((await usdcBalance(connection, player)) < MIN_PLAYER_USDC) {
+    throw new DevnetError("Your test wallet has no test USDC yet.", 403);
+  }
+}
+
 const opening = new Map<string, Promise<DevnetMarket>>();
 
 /** The open devnet market for a Jupiter side, created on first use. */
-export async function ensureMarket(key: string): Promise<DevnetMarket> {
+export async function ensureMarket(req: OpenRequest, ip: string): Promise<DevnetMarket> {
+  const { key } = req;
   const board = await getBoard();
   const match = board.matches.find((m) => m.sides.some((s) => s.marketId === key));
   const side = match?.sides.find((s) => s.marketId === key);
@@ -172,12 +220,29 @@ export async function ensureMarket(key: string): Promise<DevnetMarket> {
   const running = opening.get(key);
   if (running) return running;
 
+  const { client, builder, connection } = setup();
+  await checkPlayer(req, connection);
+
+  // Another request may have started the same market while this one was
+  // being checked.
+  const started = opening.get(key);
+  if (started) return started;
+
+  // Opening a market spends the builder's SOL, so it is rationed. The slots
+  // are taken before any further await and handed back if nothing was spent.
+  if (!take("market-ip", ip, MARKETS_PER_IP_PER_HOUR, HOUR)) {
+    throw new DevnetError("You have opened a lot of markets this hour. Try one that is already open.", 429);
+  }
+  if (!take("market", "all", MARKETS_PER_HOUR, HOUR)) {
+    giveBack("market-ip", ip);
+    throw new DevnetError("Front Row has opened its limit of new markets for this hour.", 429);
+  }
+
   const job = (async () => {
-    const { client, builder, connection } = setup();
     const sol = (await connection.getBalance(builder.publicKey)) / LAMPORTS_PER_SOL;
-    if (sol < MARKET_COST_SOL) {
+    if (sol < MARKET_RESERVE_SOL + MARKET_COST_SOL) {
       throw new DevnetError(
-        "The wallet that opens devnet markets is out of test SOL. Practice mode still works.",
+        "Front Row is low on test SOL and has stopped opening new markets. Open ones still trade.",
         503,
       );
     }
@@ -200,17 +265,23 @@ export async function ensureMarket(key: string): Promise<DevnetMarket> {
     const market = fresh.find((m) => m.pda === created.marketPda);
     if (!market) throw new DevnetError("The market was opened but is not readable yet. Try again.", 502);
     return market;
-  })().finally(() => opening.delete(key));
+  })()
+    .catch((err) => {
+      giveBack("market-ip", ip);
+      giveBack("market", "all");
+      throw err;
+    })
+    .finally(() => opening.delete(key));
 
   opening.set(key, job);
   return job;
 }
 
-const funded = new Map<string, number>();
-let fundWindow = { start: 0, count: 0 };
-
 /** Send a new player enough devnet SOL to pay for a few dozen trades. */
-export async function fundPlayer(address: string): Promise<{ sent: boolean; signature?: string }> {
+export async function fundPlayer(
+  address: string,
+  ip: string,
+): Promise<{ sent: boolean; signature?: string }> {
   let player: PublicKey;
   try {
     player = new PublicKey(address);
@@ -218,32 +289,53 @@ export async function fundPlayer(address: string): Promise<{ sent: boolean; sign
     throw new DevnetError("That is not a Solana address.");
   }
   const { builder, connection } = setup();
-  const have = (await connection.getBalance(player)) / LAMPORTS_PER_SOL;
-  if (have >= PLAYER_LOW_SOL) return { sent: false };
 
-  const now = Date.now();
-  if (now - (funded.get(address) ?? 0) < 3_600_000) {
+  // Every limit is checked and recorded here, before the first await, so
+  // parallel requests cannot all slip past the same check.
+  if (!take("fund-wallet", address, 1, HOUR)) {
     throw new DevnetError("This wallet was topped up less than an hour ago.", 429);
   }
-  if (now - fundWindow.start > 60_000) fundWindow = { start: now, count: 0 };
-  if (fundWindow.count >= FUNDS_PER_MINUTE) {
-    throw new DevnetError("Too many new players at once. Try again in a minute.", 429);
+  const release = (...buckets: [string, string][]) => buckets.forEach(([b, k]) => giveBack(b, k));
+  if (!take("fund-ip", ip, FUNDS_PER_IP_PER_HOUR, HOUR)) {
+    release(["fund-wallet", address]);
+    throw new DevnetError("Too many new wallets from this connection. Try again in an hour.", 429);
   }
-  const reserve = (await connection.getBalance(builder.publicKey)) / LAMPORTS_PER_SOL;
-  if (reserve < PLAYER_SOL + 0.01) {
-    throw new DevnetError("Front Row is out of test SOL for new players. Practice mode still works.", 503);
+  if (!take("fund", "all", FUNDS_PER_HOUR, HOUR)) {
+    release(["fund-wallet", address], ["fund-ip", ip]);
+    throw new DevnetError("Too many new players this hour. Practice mode still works.", 429);
   }
-  fundWindow.count++;
-  funded.set(address, now);
-  const tx = new Transaction().add(
-    SystemProgram.transfer({
-      fromPubkey: builder.publicKey,
-      toPubkey: player,
-      lamports: Math.round(PLAYER_SOL * LAMPORTS_PER_SOL),
-    }),
-  );
-  const signature = await sendAndConfirmTransaction(connection, tx, [builder], {
-    commitment: "confirmed",
-  });
-  return { sent: true, signature };
+  const all: [string, string][] = [
+    ["fund-wallet", address],
+    ["fund-ip", ip],
+    ["fund", "all"],
+  ];
+
+  try {
+    const have = (await connection.getBalance(player)) / LAMPORTS_PER_SOL;
+    if (have >= PLAYER_LOW_SOL) {
+      release(...all);
+      return { sent: false };
+    }
+    const reserve = (await connection.getBalance(builder.publicKey)) / LAMPORTS_PER_SOL;
+    if (reserve < PLAYER_RESERVE_SOL + PLAYER_SOL) {
+      throw new DevnetError(
+        "Front Row is out of test SOL for new players. Practice mode still works.",
+        503,
+      );
+    }
+    const tx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: builder.publicKey,
+        toPubkey: player,
+        lamports: Math.round(PLAYER_SOL * LAMPORTS_PER_SOL),
+      }),
+    );
+    const signature = await sendAndConfirmTransaction(connection, tx, [builder], {
+      commitment: "confirmed",
+    });
+    return { sent: true, signature };
+  } catch (err) {
+    release(...all);
+    throw err;
+  }
 }

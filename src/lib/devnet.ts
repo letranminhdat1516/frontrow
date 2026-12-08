@@ -12,9 +12,10 @@ import {
   VersionedTransaction,
 } from "@solana/web3.js";
 import bs58 from "bs58";
+import nacl from "tweetnacl";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEVNET } from "./pmamm/constants";
+import { DEVNET, openMessage } from "./pmamm/constants";
 import { fetchMarkets, minOutput, quoteSwap } from "./pmamm/helpers";
 import type { Holding, Note } from "./devnet-seats";
 import type { DevnetMarket, Match, Side } from "./types";
@@ -268,8 +269,17 @@ export async function devnetBuy(
     throw new Error("Not enough test USDC for that stake.");
   }
   onOpening();
+  // The server only opens a market for a wallet that signs the request.
+  const ts = Date.now();
+  const proof = nacl.sign.detached(
+    new TextEncoder().encode(openMessage(side.marketId, ts)),
+    keypair!.secretKey,
+  );
   const { market } = await post<{ market: DevnetMarket }>("/api/devnet/market", {
     key: side.marketId,
+    wallet: keypair!.publicKey.toBase58(),
+    ts,
+    signature: btoa(String.fromCharCode(...proof)),
   });
   const pda = new PublicKey(market.pda);
   const account = await c.fetchMarket(pda);

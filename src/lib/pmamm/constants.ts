@@ -14,6 +14,9 @@ export const DEVNET = {
     on chain without a database. YES means that side wins. */
 export const MARKET_PREFIX = "FR|";
 
+/** What a browser wallet signs to ask the server to open a market. */
+export const openMessage = (key: string, ts: number) => `frontrow:open:${key}:${ts}`;
+
 export const explorerTx = (signature: string) =>
   `https://solscan.io/tx/${signature}?cluster=devnet`;
 

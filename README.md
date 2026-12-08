@@ -65,9 +65,11 @@ Scores, clocks and real-world prices for every mode come from the [Jupiter Predi
 Devnet trades run on [pm-AMM](https://predict-pm-amm.dev), an open prediction-market program (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`).
 
 1. On first visit the browser creates a keypair and keeps it in local storage. The pm-AMM faucet sends it 1,000 test USDC and Front Row's server sends 0.02 devnet SOL for fees.
-2. The first time anyone buys a side, the server opens a pm-AMM market for it, named `FR|<Jupiter market id>`, seeded with 60 test USDC and priced at Jupiter's current ask. YES on that market means the side wins. Markets are found again by name, so there is no database.
+2. The first time anyone buys a side, the browser wallet signs a request and the server opens a pm-AMM market for it, named `FR|<Jupiter market id>`, seeded with 60 test USDC and priced at Jupiter's current ask. YES on that market means the side wins. Markets are found again by name, so there is no database.
 3. A buy is a `swap` from test USDC to YES tokens, signed in the browser by the visitor's wallet. Cash-out is the swap back. Both show up in the feed with a Solscan link.
 4. When a market's trading window closes, the server reads the result from Jupiter and calls `resolveMarket`. Holders of the winning side claim one test dollar per token.
+
+The server wallet only holds devnet SOL, but an empty one would stop the mode working, so its two spending routes are rationed. Opening a market needs a fresh signature from a wallet that holds test USDC, and both routes are limited per wallet, per address and per hour. Below 1 SOL the server stops opening markets and keeps the rest for settling the open ones.
 
 A devnet pool's price moves only when someone trades in it, so it drifts away from the real odds shown on the scoreboard. That is expected for test liquidity.
 
@@ -92,12 +94,12 @@ Devnet mode needs one devnet-only keypair on the server, with some devnet SOL fr
 ## How it was checked
 
 ```bash
-pnpm test                    # 32 unit tests
+pnpm test                    # 36 unit tests
 pnpm e2e                     # 28 browser checks, with the app running
 FRONTROW_DEVNET=1 pnpm e2e   # 8 more that trade on devnet
 ```
 
-The unit tests cover board building against a saved Jupiter response, score parsing for soccer and tennis, the practice ledger, and how devnet holdings become seats.
+The unit tests cover board building against a saved Jupiter response, score parsing for soccer and tennis, the practice ledger, how devnet holdings become seats, and the rate limiter.
 
 The browser checks drive headless Chrome through four runs:
 
