@@ -1,6 +1,8 @@
 // End-to-end check of Front Row in headless Chrome. Start the app first
 // (pnpm dev), then run: pnpm e2e
 // Set FRONTROW_URL if the app is not on http://localhost:3000/.
+//  0. Devnet mode, only with FRONTROW_DEVNET=1 (it spends devnet SOL): a new
+//     visitor gets a funded test wallet, buys, and cashes out on chain.
 //  1. Practice mode: buy, seat appears, cash out.
 //  2. Real mode with an injected test wallet against the real Jupiter API
 //     (the wallet is empty, so Jupiter must refuse and the app must say why).
@@ -86,8 +88,13 @@ const errors = [];
 // Chrome logs every failed request. In step 2 Jupiter is expected to answer 400.
 let expect400 = false;
 
-async function open(withWallet) {
+// New visitors land on devnet, which funds a wallet. The practice and
+// real-money runs start as a visitor who already chose practice.
+const CHOSE_PRACTICE = `localStorage.setItem("frontrow-ui", JSON.stringify({ state: { mode: "practice", stake: 10, picked: true }, version: 0 }));`;
+
+async function open(withWallet, fresh = false) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  if (!fresh) await ctx.addInitScript(CHOSE_PRACTICE);
   if (withWallet) await ctx.addInitScript(walletScript);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
@@ -105,6 +112,41 @@ async function open(withWallet) {
 const ticket = (page) => page.locator(".on-ticket").first();
 const feedText = (page) => page.locator("ul[aria-live] li").allInnerTexts();
 const chips = async (page) => Number((await page.locator("header .num").last().innerText()).replace(/[$,]/g, ""));
+
+// ---------- 0. Devnet, on chain
+if (process.env.FRONTROW_DEVNET === "1") {
+  const { ctx, page } = await open(false, true);
+  const devnetRpc = new web3.Connection("https://api.devnet.solana.com", "confirmed");
+  const header = () => page.locator("header").innerText();
+  const landed = async (href) => {
+    const sig = new globalThis.URL(href).pathname.split("/").pop();
+    const { value } = await devnetRpc.getSignatureStatuses([sig], { searchTransactionHistory: true });
+    return value[0] !== null && value[0].err === null;
+  };
+  check("devnet: a new visitor starts in devnet mode", (await page.getByRole("button", { name: "Devnet", exact: true }).getAttribute("aria-pressed")) === "true");
+  await page.waitForFunction(() => /Test USDC, wallet/.test(document.querySelector("header")?.textContent ?? ""), null, { timeout: 60000 }).catch(() => {});
+  check("devnet: test wallet is funded with 1,000 test USDC", /Test USDC, wallet .+\$1,000\.00/s.test(await header()), (await header()).replace(/\n+/g, " | ").slice(-60));
+  await ticket(page).locator("fieldset").first().locator("button").first().click();
+  await ticket(page).getByRole("button", { name: "$5", exact: true }).click();
+  await ticket(page).locator("button").last().click();
+  const buyLink = page.locator('ul[aria-live] a[href*="cluster=devnet"]').first();
+  await buyLink.waitFor({ timeout: 90000 }).catch(() => {});
+  check("devnet: feed confirms the buy", (await feedText(page)).some((t) => /Bought .+ for \$5\.00 in test USDC/.test(t)), (await feedText(page)).join(" | "));
+  const buyHref = await buyLink.getAttribute("href").catch(() => null);
+  check("devnet: the buy landed on Solana devnet without error", buyHref !== null && (await landed(buyHref)), buyHref ?? "no link");
+  await page.waitForTimeout(3000);
+  const seats = page.locator('section[aria-label="Your seats"]').first();
+  check("devnet: on-chain tokens show as a seat", (await seats.locator("li").count()) === 1, (await seats.innerText()).replace(/\n+/g, " | "));
+  check("devnet: test USDC drops by the stake", /\$995\.00/.test(await header()));
+  await page.waitForTimeout(7000);
+  await seats.getByRole("button", { name: /Cash out/ }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll("ul[aria-live] li")].some((li) => /Cashed out/.test(li.textContent ?? "")), null, { timeout: 90000 }).catch(() => {});
+  const outHref = await page.locator('ul[aria-live] li', { hasText: "Cashed out" }).locator("a").getAttribute("href").catch(() => null);
+  check("devnet: the cash-out landed on Solana devnet without error", outHref !== null && (await landed(outHref)), outHref ?? "no link");
+  await page.waitForTimeout(3000);
+  check("devnet: seat is gone after the cash-out", (await seats.locator("li").count()) === 0);
+  await ctx.close();
+}
 
 // ---------- 1. Practice
 {
