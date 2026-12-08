@@ -17,8 +17,9 @@ export const MARKET_PREFIX = "FR|";
 /** What a browser wallet signs to ask the server to open a market. */
 export const openMessage = (key: string, ts: number) => `frontrow:open:${key}:${ts}`;
 
-export const explorerTx = (signature: string) =>
-  `https://solscan.io/tx/${signature}?cluster=devnet`;
+/** Links go to Solana Explorer, which reads both clusters. */
+export const explorerTx = (signature: string, cluster?: "devnet") =>
+  `https://explorer.solana.com/tx/${signature}${cluster ? `?cluster=${cluster}` : ""}`;
 
 export const explorerAccount = (address: string) =>
-  `https://solscan.io/account/${address}?cluster=devnet`;
+  `https://explorer.solana.com/address/${address}?cluster=devnet`;

@@ -279,7 +279,7 @@ if (process.env.FRONTROW_DEVNET === "1") {
   const seats = page.locator('section[aria-label="Your seats"]').first();
   const seatText = await seats.innerText();
   check("real: on-chain position shows as a seat with its profit", seatText.includes(target.sideName) && seatText.includes("+$0.20") && seatText.includes("Pays $12.50"), seatText.replace(/\n+/g, " | "));
-  check("real: feed links the buy to Solscan", (await page.locator('ul[aria-live] a[href^="https://solscan.io/tx/"]').count()) >= 1);
+  check("real: feed links the buy to Solana Explorer", (await page.locator('ul[aria-live] a[href^="https://explorer.solana.com/tx/"]').count()) >= 1);
 
   await seats.getByRole("button", { name: /Cash out \$5\.20/ }).click();
   await page.waitForTimeout(6000);

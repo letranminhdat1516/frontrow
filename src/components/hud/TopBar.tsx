@@ -128,7 +128,7 @@ function TestWallet() {
       href={explorerAccount(address)}
       target="_blank"
       rel="noreferrer"
-      title="See this wallet on Solscan (devnet)"
+      title="See this wallet on Solana Explorer (devnet)"
       className="sticker press block rounded-lg bg-board px-3 py-1.5"
     >
       <p className="text-[11px] font-semibold text-mist">

@@ -6,7 +6,7 @@ One live screen for every match you have money on.
 
 Front Row is a game-day view for Solana prediction markets. Each match on the board is a small 3D stadium floating over the clouds. The score and the clock come from the live feed, the crowd is coloured by each side's price, and a yellow flag stands on the pitch wherever you hold a position. You buy a side or cash out with one tap, and the trade lands on Solana.
 
-Open it and you are trading on Solana devnet within about ten seconds. The app makes a wallet for you in the browser, fills it with test USDC, and every buy after that is a real transaction you can open on Solscan. Nothing is installed and nothing is at stake.
+Open it and you are trading on Solana devnet within about ten seconds. The app makes a wallet for you in the browser, fills it with test USDC, and every buy after that is a real transaction you can open on Solana Explorer. Nothing is installed and nothing is at stake.
 
 Built for the Solana "Perps and Prediction Markets" hackathon, December 2026.
 
@@ -66,7 +66,7 @@ Devnet trades run on [pm-AMM](https://predict-pm-amm.dev), an open prediction-ma
 
 1. On first visit the browser creates a keypair and keeps it in local storage. The pm-AMM faucet sends it 1,000 test USDC and Front Row's server sends 0.02 devnet SOL for fees.
 2. The first time anyone buys a side, the browser wallet signs a request and the server opens a pm-AMM market for it, named `FR|<Jupiter market id>`, seeded with 60 test USDC and priced at Jupiter's current ask. YES on that market means the side wins. Markets are found again by name, so there is no database.
-3. A buy is a `swap` from test USDC to YES tokens, signed in the browser by the visitor's wallet. Cash-out is the swap back. Both show up in the feed with a Solscan link.
+3. A buy is a `swap` from test USDC to YES tokens, signed in the browser by the visitor's wallet. Cash-out is the swap back. Both show up in the feed with a Solana Explorer link.
 4. When a market's trading window closes, the server reads the result from Jupiter and calls `resolveMarket`. Holders of the winning side claim one test dollar per token.
 
 The server wallet only holds devnet SOL, but an empty one would stop the mode working, so its two spending routes are rationed. Opening a market needs a fresh signature from a wallet that holds test USDC, and both routes are limited per wallet, per address and per hour. Below 1 SOL the server stops opening markets and keeps the rest for settling the open ones.

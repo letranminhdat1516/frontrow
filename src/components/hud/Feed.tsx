@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { explorerTx } from "@/lib/pmamm/constants";
 import { useLive, type FeedItem } from "@/lib/store";
 
 const BAND: Record<FeedItem["kind"], string> = {
@@ -26,12 +27,12 @@ function Note({ item }: { item: FeedItem }) {
         <p className="text-[14px] font-semibold leading-snug text-chalk">{item.text}</p>
         {item.signature && (
           <a
-            href={`https://solscan.io/tx/${item.signature}${item.cluster ? `?cluster=${item.cluster}` : ""}`}
+            href={explorerTx(item.signature, item.cluster)}
             target="_blank"
             rel="noreferrer"
             className="text-[13px] font-semibold text-led underline underline-offset-4"
           >
-            See it on Solscan
+            See it on Solana Explorer
           </a>
         )}
       </div>
