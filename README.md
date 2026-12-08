@@ -76,20 +76,7 @@ New visitors start on devnet. If devnet does not answer, the app drops to practi
 
 ## How it uses Solana
 
-```mermaid
-flowchart LR
-  jup["Jupiter Prediction API"]
-  server["Front Row server<br/>(Next.js routes)"]
-  browser["Browser<br/>3D board, ticket, seats"]
-  pmamm["pm-AMM program<br/>Solana devnet"]
-  mainnet["Jupiter prediction markets<br/>Solana mainnet"]
-
-  jup -- "scores, clocks, prices, results" --> server
-  server -- "match board" --> browser
-  browser -- "swap, signed by the browser wallet" --> pmamm
-  server -- "open market, settle from the real result" --> pmamm
-  browser -- "order, signed by Phantom or Solflare" --> mainnet
-```
+![The Jupiter Prediction API feeds the Front Row server, which sends the match board to the browser and opens and settles markets on pm-AMM on devnet. The browser signs swaps to pm-AMM with its own wallet, and orders to Jupiter on mainnet with Phantom or Solflare.](docs/architecture.svg)
 
 Scores, clocks and real-world prices for every mode come from the [Jupiter Prediction API](https://developers.jup.ag/docs/prediction).
 
