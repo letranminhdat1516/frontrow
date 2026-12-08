@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { giveBack, take } from "./limits";
+import { clientIp, giveBack, take, trackedKeys } from "./limits";
 
 describe("take", () => {
   it("allows up to the limit, then refuses", () => {
@@ -24,5 +24,32 @@ describe("take", () => {
     expect(take("t4", "a", 1, 20)).toBe(true);
     await new Promise((r) => setTimeout(r, 40));
     expect(take("t4", "a", 1, 20)).toBe(true);
+  });
+});
+
+describe("memory", () => {
+  it("forgets a key once its only slot is handed back", () => {
+    const before = trackedKeys();
+    take("t5", "a", 1, 60_000);
+    giveBack("t5", "a");
+    expect(trackedKeys()).toBe(before);
+  });
+
+  it("stays under its cap when flooded with new keys", () => {
+    for (let i = 0; i < 6_000; i++) take("t6", `wallet-${i}`, 1, 60_000);
+    expect(trackedKeys()).toBeLessThanOrEqual(5_000);
+  });
+});
+
+describe("clientIp", () => {
+  const request = (headers: Record<string, string>) => new Request("http://x.test", { headers });
+
+  it("trusts the platform's own header over anything the caller sent", () => {
+    const r = request({ "x-vercel-forwarded-for": "9.9.9.9", "x-forwarded-for": "1.1.1.1, 2.2.2.2" });
+    expect(clientIp(r)).toBe("9.9.9.9");
+  });
+
+  it("never uses the left end of X-Forwarded-For, which the caller controls", () => {
+    expect(clientIp(request({ "x-forwarded-for": "1.1.1.1, 2.2.2.2" }))).toBe("2.2.2.2");
   });
 });

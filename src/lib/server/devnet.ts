@@ -202,6 +202,10 @@ async function checkPlayer(req: OpenRequest, connection: Connection) {
 }
 
 const opening = new Map<string, Promise<DevnetMarket>>();
+/** Sides whose market was just opened, by time. The RPC can take a few
+    seconds to list a new market, and a second one must not be opened meanwhile. */
+const justOpened = new Map<string, number>();
+const JUST_OPENED_MS = 90_000;
 
 /** The open devnet market for a Jupiter side, created on first use. */
 export async function ensureMarket(req: OpenRequest, ip: string): Promise<DevnetMarket> {
@@ -219,6 +223,14 @@ export async function ensureMarket(req: OpenRequest, ip: string): Promise<Devnet
 
   const running = opening.get(key);
   if (running) return running;
+
+  if (Date.now() - (justOpened.get(key) ?? 0) < JUST_OPENED_MS) {
+    const listed = (await listMarkets(true)).find(
+      (m) => m.key === key && !m.resolved && !m.expired,
+    );
+    if (listed) return listed;
+    throw new DevnetError("That market is opening. Try again in a few seconds.", 503);
+  }
 
   const { client, builder, connection } = setup();
   await checkPlayer(req, connection);
@@ -238,6 +250,9 @@ export async function ensureMarket(req: OpenRequest, ip: string): Promise<Devnet
     throw new DevnetError("Front Row has opened its limit of new markets for this hour.", 429);
   }
 
+  // Once the create transaction has been sent the SOL may be gone, so from
+  // that point the rate-limit slots stay taken whatever happens next.
+  let spent = false;
   const job = (async () => {
     const sol = (await connection.getBalance(builder.publicKey)) / LAMPORTS_PER_SOL;
     if (sol < MARKET_RESERVE_SOL + MARKET_COST_SOL) {
@@ -255,6 +270,8 @@ export async function ensureMarket(req: OpenRequest, ip: string): Promise<Devnet
     }
     const now = Math.floor(Date.now() / 1000);
     const end = Math.max((match.beginAt ?? now) + PLAY_SECS[match.sport], now + 1_800);
+    spent = true;
+    justOpened.set(key, Date.now());
     const created = await client.send.createMarket({
       name: `${MARKET_PREFIX}${key}`,
       durationSecs: end - now,
@@ -267,8 +284,10 @@ export async function ensureMarket(req: OpenRequest, ip: string): Promise<Devnet
     return market;
   })()
     .catch((err) => {
-      giveBack("market-ip", ip);
-      giveBack("market", "all");
+      if (!spent) {
+        giveBack("market-ip", ip);
+        giveBack("market", "all");
+      }
       throw err;
     })
     .finally(() => opening.delete(key));
@@ -292,17 +311,19 @@ export async function fundPlayer(
 
   // Every limit is checked and recorded here, before the first await, so
   // parallel requests cannot all slip past the same check.
-  if (!take("fund-wallet", address, 1, HOUR)) {
-    throw new DevnetError("This wallet was topped up less than an hour ago.", 429);
-  }
+  // The address and global limits go first, so a flood of made-up wallet
+  // addresses is turned away before any of them is remembered.
   const release = (...buckets: [string, string][]) => buckets.forEach(([b, k]) => giveBack(b, k));
   if (!take("fund-ip", ip, FUNDS_PER_IP_PER_HOUR, HOUR)) {
-    release(["fund-wallet", address]);
     throw new DevnetError("Too many new wallets from this connection. Try again in an hour.", 429);
   }
   if (!take("fund", "all", FUNDS_PER_HOUR, HOUR)) {
-    release(["fund-wallet", address], ["fund-ip", ip]);
+    release(["fund-ip", ip]);
     throw new DevnetError("Too many new players this hour. Practice mode still works.", 429);
+  }
+  if (!take("fund-wallet", address, 1, HOUR)) {
+    release(["fund-ip", ip], ["fund", "all"]);
+    throw new DevnetError("This wallet was topped up less than an hour ago.", 429);
   }
   const all: [string, string][] = [
     ["fund-wallet", address],
@@ -310,6 +331,9 @@ export async function fundPlayer(
     ["fund", "all"],
   ];
 
+  // After the transfer is submitted its outcome can be unknown (a timeout
+  // does not mean it failed), so the slots are only handed back before that.
+  let submitted = false;
   try {
     const have = (await connection.getBalance(player)) / LAMPORTS_PER_SOL;
     if (have >= PLAYER_LOW_SOL) {
@@ -330,12 +354,13 @@ export async function fundPlayer(
         lamports: Math.round(PLAYER_SOL * LAMPORTS_PER_SOL),
       }),
     );
+    submitted = true;
     const signature = await sendAndConfirmTransaction(connection, tx, [builder], {
       commitment: "confirmed",
     });
     return { sent: true, signature };
   } catch (err) {
-    release(...all);
+    if (!submitted) release(...all);
     throw err;
   }
 }
