@@ -43,13 +43,43 @@ describe("memory", () => {
 
 describe("clientIp", () => {
   const request = (headers: Record<string, string>) => new Request("http://x.test", { headers });
+  const withEnv = (env: Record<string, string>, run: () => void) => {
+    const before = { ...process.env };
+    Object.assign(process.env, env);
+    try {
+      run();
+    } finally {
+      for (const k of Object.keys(env)) {
+        if (before[k] === undefined) delete process.env[k];
+        else process.env[k] = before[k];
+      }
+    }
+  };
+  const spoofed = {
+    "x-vercel-forwarded-for": "6.6.6.6",
+    "x-real-ip": "6.6.6.6",
+    "x-forwarded-for": "6.6.6.6, 2.2.2.2, 3.3.3.3",
+  };
 
-  it("trusts the platform's own header over anything the caller sent", () => {
-    const r = request({ "x-vercel-forwarded-for": "9.9.9.9", "x-forwarded-for": "1.1.1.1, 2.2.2.2" });
-    expect(clientIp(r)).toBe("9.9.9.9");
+  it("uses the platform's header on Vercel", () => {
+    withEnv({ VERCEL: "1" }, () => {
+      const r = request({ "x-vercel-forwarded-for": "9.9.9.9", "x-forwarded-for": "1.1.1.1" });
+      expect(clientIp(r)).toBe("9.9.9.9");
+    });
   });
 
-  it("never uses the left end of X-Forwarded-For, which the caller controls", () => {
-    expect(clientIp(request({ "x-forwarded-for": "1.1.1.1, 2.2.2.2" }))).toBe("2.2.2.2");
+  it("ignores every address header when no trusted source is configured", () => {
+    withEnv({ NODE_ENV: "production" }, () => {
+      expect(clientIp(request(spoofed))).toBe("unknown");
+    });
+  });
+
+  it("counts trusted proxy hops from the right and never reads the left end", () => {
+    withEnv({ TRUSTED_PROXY_HOPS: "1" }, () => {
+      expect(clientIp(request(spoofed))).toBe("3.3.3.3");
+    });
+    withEnv({ TRUSTED_PROXY_HOPS: "2" }, () => {
+      expect(clientIp(request(spoofed))).toBe("2.2.2.2");
+    });
   });
 });

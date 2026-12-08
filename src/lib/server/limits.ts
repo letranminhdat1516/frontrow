@@ -51,16 +51,29 @@ export function giveBack(bucket: string, key: string) {
 /** How many keys are being tracked. For tests. */
 export const trackedKeys = () => buckets.size;
 
-/** The caller's address, from headers the hosting platform sets itself.
-    The left end of X-Forwarded-For is whatever the caller typed, so it is
-    never used: only the platform's own header, or the entry the nearest
-    proxy appended. A local dev server has no proxy in front, so every run
-    gets its own key there and the per-address limits stay out of the way. */
+/** The caller's address, from a source the caller cannot write.
+    - On Vercel the platform overwrites its own headers, so those are used,
+      and only there: anywhere else a caller could send them.
+    - Behind your own proxies, set TRUSTED_PROXY_HOPS to how many of them
+      append to X-Forwarded-For. The entry that many places from the right is
+      the one the outermost trusted proxy saw. The left end is never used.
+    - With neither, every caller shares one key in production, so the
+      per-address limits act as one shared limit instead of none.
+    A local dev server gets a fresh key per request, to stay out of the way. */
 export function clientIp(request: Request): string {
   const h = request.headers;
-  const platform = h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip");
-  if (platform) return platform.split(",")[0].trim();
-  const chain = h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
-  if (chain?.length) return chain[chain.length - 1];
+  if (process.env.VERCEL) {
+    const platform = h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip");
+    if (platform) return platform.split(",")[0].trim();
+  }
+  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 0);
+  if (Number.isInteger(hops) && hops > 0) {
+    const chain = (h.get("x-forwarded-for") ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const ip = chain[chain.length - hops];
+    if (ip) return ip;
+  }
   return process.env.NODE_ENV === "production" ? "unknown" : `dev-${Date.now()}`;
 }

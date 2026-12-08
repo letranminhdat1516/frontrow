@@ -94,7 +94,7 @@ Devnet mode needs one devnet-only keypair on the server, with some devnet SOL fr
 ## How it was checked
 
 ```bash
-pnpm test                    # 40 unit tests
+pnpm test                    # 41 unit tests
 pnpm e2e                     # 28 browser checks, with the app running
 FRONTROW_DEVNET=1 pnpm e2e   # 8 more that trade on devnet
 ```
