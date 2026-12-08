@@ -178,9 +178,17 @@ export function paintScreen(
   ctx.fillStyle = away.color;
   ctx.fillRect(SW - 18, 0, 18, SH);
 
+  // Basketball scores run to three digits a side, so the type steps down
+  // with the number of digits to keep clear of the team codes.
+  const sc = m.score;
+  const digits =
+    sc && sc.home !== null && sc.away !== null ? String(sc.home).length + String(sc.away).length : 2;
+  const scoreSize = digits <= 2 ? 150 : digits <= 4 ? 112 : 86;
+  const codeSize = digits <= 2 ? 76 : digits <= 4 ? 62 : 54;
+
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#FFF8E7";
-  ctx.font = `italic 900 76px ${fonts.wide}`;
+  ctx.font = `italic 900 ${codeSize}px ${fonts.wide}`;
   ctx.textAlign = "left";
   ctx.fillText(home.abbr, 44, 92);
   ctx.textAlign = "right";
@@ -190,19 +198,23 @@ export function paintScreen(
   ctx.textAlign = "center";
   const s = m.score;
   if (s && s.home !== null && s.away !== null) {
-    ctx.font = `900 150px ${fonts.led}`;
+    const gap = scoreSize * 0.2;
+    const dot = Math.round(scoreSize * 0.12);
+    ctx.font = `900 ${scoreSize}px ${fonts.led}`;
     ctx.textAlign = "right";
-    ctx.fillText(String(s.home), SW / 2 - 34, 110);
+    ctx.fillText(String(s.home), SW / 2 - gap, 110);
     ctx.textAlign = "left";
-    ctx.fillText(String(s.away), SW / 2 + 34, 110);
-    ctx.fillRect(SW / 2 - 9, 78, 18, 18);
-    ctx.fillRect(SW / 2 - 9, 122, 18, 18);
+    ctx.fillText(String(s.away), SW / 2 + gap, 110);
+    ctx.fillRect(SW / 2 - dot / 2, 110 - dot * 1.8, dot, dot);
+    ctx.fillRect(SW / 2 - dot / 2, 110 + dot * 0.8, dot, dot);
     ctx.textAlign = "center";
   } else {
     ctx.font = `900 96px ${fonts.led}`;
     ctx.fillText("vs", SW / 2, 100);
   }
-  ctx.font = `800 54px ${fonts.led}`;
+  // The clock has a colon, which the dot-matrix face draws badly, so this
+  // line is set in the text face.
+  ctx.font = `800 46px ${fonts.wide}`;
   ctx.fillStyle = m.live ? "#2FBF71" : "#A9A6D9";
   ctx.fillText(sub, SW / 2, 236);
   return c;
