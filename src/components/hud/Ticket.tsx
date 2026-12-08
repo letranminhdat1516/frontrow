@@ -1,17 +1,29 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
+import { startDevnet, useDevnet } from "@/lib/devnet";
+import { openMarketFor } from "@/lib/devnet-seats";
 import { cents, inkOn, money } from "@/lib/format";
 import { PHASE_LABEL, useTrade } from "@/lib/hooks";
 import { MIN_ORDER_USD } from "@/lib/jup";
 import { useLive, usePractice, useUI } from "@/lib/store";
 
 const STAKES = [5, 10, 25, 50];
+/** pm-AMM takes 2% of the USDC leg of every swap. */
+const DEVNET_FEE = 0.02;
+
+const NOTE = {
+  practice: "Practice chips at live Jupiter prices. No wallet, no money.",
+  devnet:
+    "Test USDC on Solana devnet. Every buy is a real transaction from a wallet made for you, with nothing at stake.",
+  real: `Real USDC on Solana, routed through Jupiter. Smallest order ${money(MIN_ORDER_USD)}.`,
+};
 
 export function Ticket() {
   const matches = useLive((s) => s.board?.matches) ?? [];
   const { selectedId, sideKey, stake, mode, pickSide, setStake, setSheet } = useUI();
   const cash = usePractice((s) => s.ledger.cash);
+  const devnet = useDevnet();
   const { publicKey } = useWallet();
   const { phase, busy, buySide } = useTrade();
 
@@ -24,20 +36,30 @@ export function Ticket() {
     );
   }
 
+  // On devnet a side trades at its own pool's price once that pool exists.
+  // Until someone opens it, it will open at Jupiter's price.
+  const priceOf = (marketId: string, ask: number | null) =>
+    mode === "devnet" ? (openMarketFor(devnet.markets, marketId)?.price ?? ask) : ask;
+
   const side = match.sides.find((s) => s.key === sideKey) ?? null;
+  const price = side ? priceOf(side.marketId, side.ask) : null;
+  const pays = price ? (stake * (mode === "devnet" ? 1 - DEVNET_FEE : 1)) / price : null;
   // Long club names push the button to three lines, so they fall back to the code.
   const short = side ? (side.name.length <= 16 ? side.name : side.abbr) : "";
-  const pays = side?.ask ? stake / side.ask : null;
-  const needsWallet = mode === "real" && !publicKey;
-  const broke = mode === "practice" && stake > cash;
+
+  let blocker: string | null = null;
+  if (mode === "real" && !publicKey) blocker = "Connect a wallet to buy";
+  else if (mode === "practice" && stake > cash) blocker = "Not enough chips";
+  else if (mode === "devnet" && devnet.status === "error") blocker = "Test wallet is not ready";
+  else if (mode === "devnet" && devnet.status !== "ready") blocker = "Setting up your test wallet";
+  else if (mode === "devnet" && stake > devnet.usdc) blocker = "Not enough test USDC";
 
   let label = "Pick a side";
   if (busy) label = PHASE_LABEL[phase];
-  else if (side && !side.ask) label = "No price on this side yet";
-  else if (side && needsWallet) label = "Connect a wallet to buy";
-  else if (side && broke) label = "Not enough chips";
+  else if (side && !price) label = "No price on this side yet";
+  else if (side && blocker) label = blocker;
   else if (side) label = `Buy ${short} for ${money(stake)}`;
-  const blocked = !side || !side.ask || busy || needsWallet || broke;
+  const blocked = !side || !price || busy || blocker !== null;
 
   return (
     <div className="sticker on-ticket rounded-md bg-ticket px-4 pb-4 pt-3.5 text-ink lg:-rotate-1">
@@ -51,12 +73,13 @@ export function Ticket() {
         <div className="mt-1.5 grid grid-cols-1 gap-1.5">
           {match.sides.map((s) => {
             const on = s.key === sideKey;
+            const p = priceOf(s.marketId, s.ask);
             return (
               <button
                 key={s.key}
                 type="button"
                 aria-pressed={on}
-                disabled={!s.ask}
+                disabled={!p}
                 onClick={() => pickSide(on ? null : s.key)}
                 className={`flex items-center gap-2.5 rounded-lg border-[2.5px] border-ink px-2.5 py-1.5 text-left disabled:opacity-45 ${
                   on ? "bg-ink text-ticket" : "bg-ticket hover:bg-[#ffe27a]"
@@ -69,7 +92,7 @@ export function Ticket() {
                   {s.abbr}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{s.name}</span>
-                <span className="num text-lg">{cents(s.ask)}</span>
+                <span className="num text-lg">{cents(p)}</span>
               </button>
             );
           })}
@@ -100,11 +123,8 @@ export function Ticket() {
           <dt className="font-semibold">You pay</dt>
           <dd className="num text-lg">{money(stake)}</dd>
           <dt className="font-semibold">
-            {side
-              ? side.key === "draw"
-                ? "Pays if it ends level"
-                : `Pays if ${short} wins`
-              : "Pays if you are right"}
+            {mode === "devnet" ? "Pays about, if " : "Pays if "}
+            {side ? (side.key === "draw" ? "it ends level" : `${short} wins`) : "you are right"}
           </dt>
           <dd className="num text-lg">{pays === null ? "$0.00" : money(pays)}</dd>
         </dl>
@@ -122,11 +142,16 @@ export function Ticket() {
           {label}
         </button>
 
-        <p className="mt-2 text-[12.5px] font-medium leading-snug">
-          {mode === "practice"
-            ? "Practice chips at live Jupiter prices. No wallet, no money."
-            : `Real USDC on Solana, routed through Jupiter. Smallest order ${money(MIN_ORDER_USD)}.`}
-        </p>
+        {mode === "devnet" && devnet.status === "error" ? (
+          <p className="mt-2 text-[12.5px] font-semibold leading-snug">
+            {devnet.error}{" "}
+            <button type="button" onClick={() => void startDevnet()} className="underline underline-offset-2">
+              Try again
+            </button>
+          </p>
+        ) : (
+          <p className="mt-2 text-[12.5px] font-medium leading-snug">{NOTE[mode]}</p>
+        )}
       </div>
     </div>
   );

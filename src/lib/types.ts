@@ -59,7 +59,7 @@ export interface Board {
 /** A position, from the practice ledger or from the chain. */
 export interface Seat {
   id: string;
-  mode: "practice" | "real";
+  mode: "practice" | "devnet" | "real";
   matchId: string;
   matchTitle: string;
   marketId: string;
@@ -75,5 +75,24 @@ export interface Seat {
   payoutUsd: number;
   claimable: boolean;
   settled: "won" | "lost" | null;
+  /** Trading has stopped and the result is not in yet. */
+  closed?: boolean;
   openedAt: number;
+}
+
+/** A pm-AMM market on Solana devnet that mirrors one side of a match. */
+export interface DevnetMarket {
+  pda: string;
+  /** pm-AMM's numeric market id. */
+  id: number;
+  /** The Jupiter market id of the side this market mirrors. YES = that side wins. */
+  key: string;
+  yesMint: string;
+  /** Unix seconds. Trading stops here; the result follows once the match is over. */
+  endTs: number;
+  resolved: boolean;
+  winner: "yes" | "no" | null;
+  /** Current YES price, 0..1. */
+  price: number;
+  expired: boolean;
 }

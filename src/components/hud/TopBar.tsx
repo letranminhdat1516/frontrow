@@ -3,7 +3,9 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useState } from "react";
+import { useDevnet } from "@/lib/devnet";
 import { money, signed } from "@/lib/format";
+import { explorerAccount } from "@/lib/pmamm/constants";
 import { usePractice, useUI, type Mode } from "@/lib/store";
 import type { Seat } from "@/lib/types";
 import { Ticker } from "./Ticker";
@@ -22,6 +24,7 @@ function ModeSwitch() {
   const setMode = useUI((s) => s.setMode);
   const options: [Mode, string][] = [
     ["practice", "Practice"],
+    ["devnet", "Devnet"],
     ["real", "Real money"],
   ];
   return (
@@ -32,7 +35,7 @@ function ModeSwitch() {
           type="button"
           aria-pressed={mode === value}
           onClick={() => setMode(value)}
-          className={`rounded-full px-3.5 py-1.5 text-sm font-bold sm:px-4 ${
+          className={`rounded-full px-3 py-1.5 text-sm font-bold sm:px-4 ${
             mode === value ? "bg-ticket text-ink" : "text-mist hover:text-chalk"
           }`}
         >
@@ -107,6 +110,35 @@ function WalletButton() {
   );
 }
 
+/** The test wallet made for this visitor: its balance and a link to it on chain. */
+function TestWallet() {
+  const { status, address, usdc } = useDevnet();
+  if (status !== "ready" || !address) {
+    return (
+      <div className="sticker rounded-lg bg-board px-3 py-1.5">
+        <p className="text-[11px] font-semibold text-mist">Test wallet</p>
+        <p className="text-sm font-bold text-led">
+          {status === "error" ? "Not ready" : "Setting up"}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <a
+      href={explorerAccount(address)}
+      target="_blank"
+      rel="noreferrer"
+      title="See this wallet on Solscan (devnet)"
+      className="sticker press block rounded-lg bg-board px-3 py-1.5"
+    >
+      <p className="text-[11px] font-semibold text-mist">
+        Test USDC, wallet {address.slice(0, 4)}..{address.slice(-4)}
+      </p>
+      <Ticker value={usdc} format={money} className="num text-xl text-led" />
+    </a>
+  );
+}
+
 export function TopBar({ seats }: { seats: Seat[] }) {
   const mode = useUI((s) => s.mode);
   const cash = usePractice((s) => s.ledger.cash);
@@ -142,6 +174,8 @@ export function TopBar({ seats }: { seats: Seat[] }) {
             <p className="text-[11px] font-semibold text-mist">Practice chips</p>
             <Ticker value={cash} format={money} className="num text-xl text-led" />
           </div>
+        ) : mode === "devnet" ? (
+          <TestWallet />
         ) : (
           <WalletButton />
         )}

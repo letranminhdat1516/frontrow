@@ -60,7 +60,10 @@ function Row({
         <span className="text-[13px] text-mist">
           {seat.settled === "lost" ? "Paid nothing" : `Pays ${money(seat.payoutUsd)} on a win`}
         </span>
-        {seat.settled === null && (
+        {seat.settled === null && seat.closed && (
+          <span className="text-right text-[13px] font-semibold text-led">Waiting for the result</span>
+        )}
+        {seat.settled === null && !seat.closed && (
           <button
             type="button"
             disabled={busy || seat.valueUsd === null}
@@ -70,14 +73,15 @@ function Row({
             {seat.valueUsd === null ? "No buyer yet" : `Cash out ${money(seat.valueUsd)}`}
           </button>
         )}
-        {seat.settled !== null && (seat.mode === "practice" || seat.claimable) && (
+        {seat.settled !== null &&
+          (seat.mode === "practice" || seat.claimable || seat.mode === "devnet") && (
           <button
             type="button"
             disabled={busy}
             onClick={onClaim}
             className="press rounded-md border-2 border-night bg-ticket px-2.5 py-1 text-[13px] font-extrabold text-ink shadow-[3px_3px_0_#0A0920] disabled:opacity-40"
           >
-            {seat.mode === "real" ? `Claim ${money(seat.payoutUsd)}` : "Clear"}
+            {seat.claimable ? `Claim ${money(seat.payoutUsd)}` : "Clear"}
           </button>
         )}
       </div>
@@ -110,9 +114,9 @@ export function Seats({ seats }: { seats: Seat[] }) {
 
       {sorted.length === 0 ? (
         <p className="mt-2 text-[14px] leading-snug text-mist">
-          {mode === "practice"
-            ? "No seats yet. Pick a side on the ticket and it lands here, with your flag on the pitch."
-            : "No seats in this wallet yet. Buy a side on the ticket and it lands here, with your flag on the pitch."}
+          {mode === "real"
+            ? "No seats in this wallet yet. Buy a side on the ticket and it lands here, with your flag on the pitch."
+            : "No seats yet. Pick a side on the ticket and it lands here, with your flag on the pitch."}
         </p>
       ) : (
         <ul className="no-scrollbar mt-2.5 grid max-h-[46dvh] grid-cols-1 gap-2 overflow-y-auto">

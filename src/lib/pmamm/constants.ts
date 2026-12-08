@@ -1,0 +1,21 @@
+/* Solana devnet deployment of pm-AMM (https://predict-pm-amm.dev). The same
+   program id also runs on mainnet with real USDC, so the devnet RPC and the
+   mock USDC mint below must always travel together. */
+
+export const DEVNET = {
+  rpc: "https://api.devnet.solana.com",
+  programId: "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  /** Mock USDC, 6 decimals. No value. */
+  usdcMint: "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+  faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
+} as const;
+
+/** Front Row markets are named "FR|<Jupiter market id>", so they can be found
+    on chain without a database. YES means that side wins. */
+export const MARKET_PREFIX = "FR|";
+
+export const explorerTx = (signature: string) =>
+  `https://solscan.io/tx/${signature}?cluster=devnet`;
+
+export const explorerAccount = (address: string) =>
+  `https://solscan.io/account/${address}?cluster=devnet`;

@@ -5,6 +5,7 @@ import { animate, stagger } from "animejs";
 import { useEffect, useRef } from "react";
 import {
   useBoardPolling,
+  useDevnetSession,
   usePositionsPolling,
   usePracticeSettlement,
   useSeats,
@@ -24,6 +25,7 @@ function Stage() {
   useBoardPolling();
   usePositionsPolling();
   usePracticeSettlement();
+  useDevnetSession();
   const seats = useSeats();
   const board = useLive((s) => s.board);
   const boardError = useLive((s) => s.boardError);

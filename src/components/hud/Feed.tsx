@@ -26,7 +26,7 @@ function Note({ item }: { item: FeedItem }) {
         <p className="text-[14px] font-semibold leading-snug text-chalk">{item.text}</p>
         {item.signature && (
           <a
-            href={`https://solscan.io/tx/${item.signature}`}
+            href={`https://solscan.io/tx/${item.signature}${item.cluster ? `?cluster=${item.cluster}` : ""}`}
             target="_blank"
             rel="noreferrer"
             className="text-[13px] font-semibold text-led underline underline-offset-4"

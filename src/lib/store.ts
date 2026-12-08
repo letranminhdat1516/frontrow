@@ -6,7 +6,7 @@ import type { RawPosition } from "./jup";
 import { START_CASH, type Ledger } from "./ledger";
 import type { Board, SideKey } from "./types";
 
-export type Mode = "practice" | "real";
+export type Mode = "practice" | "devnet" | "real";
 
 export interface FeedItem {
   id: number;
@@ -14,16 +14,22 @@ export interface FeedItem {
   text: string;
   /** Solana transaction signature, when there is one to look up. */
   signature?: string;
+  /** Set for devnet transactions, so the link opens the right explorer. */
+  cluster?: "devnet";
   at: number;
 }
 
 interface UIState {
   mode: Mode;
+  /** True once the visitor has chosen a mode themselves. */
+  picked: boolean;
   selectedId: string | null;
   sideKey: SideKey | null;
   stake: number;
   sheet: "ticket" | "seats" | null;
   setMode: (m: Mode) => void;
+  /** Drop to practice without counting it as the visitor's choice. */
+  fallBack: () => void;
   select: (id: string) => void;
   pickSide: (k: SideKey | null) => void;
   setStake: (n: number) => void;
@@ -33,18 +39,24 @@ interface UIState {
 export const useUI = create<UIState>()(
   persist(
     (set) => ({
-      mode: "practice",
+      // New visitors start on devnet: one tap gives them an on-chain trade.
+      mode: "devnet",
+      picked: false,
       selectedId: null,
       sideKey: null,
       stake: 10,
       sheet: null,
-      setMode: (mode) => set({ mode }),
+      setMode: (mode) => set({ mode, picked: true }),
+      fallBack: () => set({ mode: "practice" }),
       select: (selectedId) => set({ selectedId, sideKey: null }),
       pickSide: (sideKey) => set({ sideKey }),
       setStake: (stake) => set({ stake }),
       setSheet: (sheet) => set({ sheet }),
     }),
-    { name: "frontrow-ui", partialize: (s) => ({ mode: s.mode, stake: s.stake }) },
+    {
+      name: "frontrow-ui",
+      partialize: (s) => ({ mode: s.mode, stake: s.stake, picked: s.picked }),
+    },
   ),
 );
 

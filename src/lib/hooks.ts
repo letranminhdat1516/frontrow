@@ -3,6 +3,16 @@
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  devnetBuy,
+  devnetCashOut,
+  devnetClaim,
+  refreshDevnet,
+  startDevnet,
+  useDevnet,
+  useDevnetBook,
+} from "./devnet";
+import { devnetSeats } from "./devnet-seats";
 import { money } from "./format";
 import {
   base64ToBytes,
@@ -24,6 +34,7 @@ import type { Board, Match, Seat, Side } from "./types";
 
 const BOARD_EVERY = 8_000;
 const POSITIONS_EVERY = 10_000;
+const DEVNET_EVERY = 15_000;
 const SETTLE_EVERY = 20_000;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -107,6 +118,30 @@ export function usePositionsPolling() {
       clearInterval(t);
     };
   }, [owner, mode]);
+}
+
+/** Sets up the test wallet the first time devnet mode is opened, then keeps
+    its markets and balances fresh while the tab is visible. */
+export function useDevnetSession() {
+  const mode = useUI((s) => s.mode);
+  useEffect(() => {
+    if (mode !== "devnet") return;
+    void startDevnet().then(() => {
+      // A visitor who never chose devnet should not be left on a dead screen.
+      const ui = useUI.getState();
+      if (useDevnet.getState().status === "error" && !ui.picked && ui.mode === "devnet") {
+        ui.fallBack();
+        useLive.getState().say({
+          kind: "info",
+          text: "Devnet is not answering right now, so you are on practice chips. Switch to Devnet to try again.",
+        });
+      }
+    });
+    const t = setInterval(() => {
+      if (!document.hidden) void refreshDevnet();
+    }, DEVNET_EVERY);
+    return () => clearInterval(t);
+  }, [mode]);
 }
 
 /** Follows practice seats whose match has left the board: keeps their price
@@ -209,7 +244,14 @@ export function useSeats(): Seat[] {
   const positions = useLive((s) => s.positions);
   const practice = usePractice((s) => s.ledger.seats);
   const marks = useLive((s) => s.marks);
+  const devMarkets = useDevnet((s) => s.markets);
+  const devTokens = useDevnet((s) => s.tokens);
+  const devExits = useDevnet((s) => s.exits);
+  const notes = useDevnetBook((s) => s.notes);
   return useMemo(() => {
+    if (mode === "devnet") {
+      return devnetSeats({ markets: devMarkets, tokens: devTokens, exits: devExits }, notes);
+    }
     if (mode === "real") {
       return positions.filter((p) => p.claimed !== true).map((p) => realSeat(p, board));
     }
@@ -217,13 +259,14 @@ export function useSeats(): Seat[] {
       const side = findSide(board, s.marketId)?.[1];
       return markSeat(s, side ? side.bid : (marks[s.marketId] ?? null));
     });
-  }, [mode, board, positions, practice, marks]);
+  }, [mode, board, positions, practice, marks, devMarkets, devTokens, devExits, notes]);
 }
 
-export type Phase = "idle" | "building" | "signing" | "sending" | "filling";
+export type Phase = "idle" | "opening" | "building" | "signing" | "sending" | "filling";
 
 export const PHASE_LABEL: Record<Phase, string> = {
   idle: "",
+  opening: "Opening the market on devnet",
   building: "Building the order",
   signing: "Approve it in your wallet",
   sending: "Sending to Solana",
@@ -302,6 +345,22 @@ export function useTrade() {
           });
           return;
         }
+        if (mode === "devnet") {
+          const signature = await devnetBuy(
+            match,
+            side,
+            stake,
+            () => setPhase("opening"),
+            () => setPhase("sending"),
+          );
+          say({
+            kind: "trade",
+            text: `Bought ${side.name} for ${money(stake)} in test USDC.`,
+            signature,
+            cluster: "devnet",
+          });
+          return;
+        }
         const owner = wallet.publicKey?.toBase58();
         if (!owner) throw new Error("Connect a wallet to buy with real money.");
         if (stake < MIN_ORDER_USD) throw new Error(`The smallest real order is ${money(MIN_ORDER_USD)}.`);
@@ -333,6 +392,17 @@ export function useTrade() {
           });
           return;
         }
+        if (seat.mode === "devnet") {
+          setPhase("sending");
+          const signature = await devnetCashOut(seat.id);
+          say({
+            kind: "trade",
+            text: `Cashed out ${seat.sideName} for ${money(seat.valueUsd ?? 0)} in test USDC.`,
+            signature,
+            cluster: "devnet",
+          });
+          return;
+        }
         const owner = wallet.publicKey?.toBase58();
         if (!owner) throw new Error("Connect the wallet that holds this seat.");
         setPhase("building");
@@ -355,6 +425,21 @@ export function useTrade() {
       try {
         if (seat.mode === "practice") {
           usePractice.getState().apply((l) => dismiss(l, seat.id));
+          return;
+        }
+        if (seat.mode === "devnet") {
+          if (seat.settled === "lost") {
+            useDevnetBook.getState().drop(seat.id);
+            return;
+          }
+          setPhase("sending");
+          const signature = await devnetClaim(seat.id);
+          say({
+            kind: "win",
+            text: `Claimed ${money(seat.payoutUsd)} in test USDC for ${seat.sideName}.`,
+            signature,
+            cluster: "devnet",
+          });
           return;
         }
         const owner = wallet.publicKey?.toBase58();
