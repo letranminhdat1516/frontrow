@@ -4,9 +4,11 @@ Front Row shows your prediction market positions as live 3D stadiums. Every posi
 
 [![The opening of the demo video: the app with three devnet positions held while the Warriors score](docs/demo.gif)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo)
 
-[Watch the demo video (2 min 18 s)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
+[Try it live](https://letranminhdat1516.github.io/frontrow/) | [Watch the demo video (2 min 18 s)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
 
 Built for the Solana "Perps and Prediction Markets" hackathon, December 2026.
+
+The live copy runs on GitHub Pages, which serves files only. It has the full 3D board with live scores, practice mode and real-money mode. Devnet mode needs this app's server, so it is in the video and in a local run, not on the live copy.
 
 ## Contents
 
@@ -72,7 +74,7 @@ Soccer, basketball, tennis, American football and hockey each have their own pit
 | Prices | Each side's own pm-AMM pool, opened at Jupiter's price | Live Jupiter asks and bids | Live Jupiter asks and bids |
 | Settlement | On chain, from the real result | Checked against the real result | On chain, $1 per winning contract |
 
-New visitors start on devnet. If devnet does not answer, the app drops to practice and says so.
+New visitors start on devnet. If devnet does not answer, the app drops to practice and says so. The static copy on GitHub Pages starts on practice and leaves devnet out.
 
 ## How it uses Solana
 
@@ -128,7 +130,8 @@ Every setting is optional:
 | Path | What is in it |
 | --- | --- |
 | `src/lib/board.ts` | Turns Jupiter events and scores into the board of up to nine matches |
-| `src/lib/server/board.ts` | Server-side fetch of the board and of match results |
+| `src/lib/board-source.ts` | The cached reader of Jupiter's event lists, used by the server and by the static copy |
+| `src/lib/server/board.ts` | The server's copy of the board, and match results for settlement |
 | `src/lib/devnet.ts` | The browser wallet and the devnet buy, cash-out and claim |
 | `src/lib/server/devnet.ts` | Opening and settling pm-AMM markets, and funding new players |
 | `src/lib/server/limits.ts` | Rate limits for the two routes that spend the server's devnet SOL |
@@ -139,6 +142,7 @@ Every setting is optional:
 | `src/components/hud/` | The ticket, seats, scoreboard, match strip, feed and top bar |
 | `src/app/api/` | `board`, `devnet/markets`, `devnet/market` and `devnet/fund` |
 | `scripts/e2e.mjs` | The browser checks |
+| `.github/workflows/pages.yml` | Builds the static copy and deploys it to GitHub Pages |
 
 ## How it was checked
 
@@ -162,7 +166,7 @@ Settlement was checked separately on devnet: a five-minute market named after a 
 ## Not done yet
 
 - No mainnet trade has been placed with real funds. The stand-in run proves this app's side of the Jupiter exchange, not Jupiter's.
-- The app is not hosted yet. It runs from this repository with the two commands above.
+- The hosted copy is static, so it has no devnet mode. Devnet needs a server that holds the market-opening keypair, and that server is not hosted yet.
 - Devnet markets have thin test liquidity, so a $50 buy moves the price a long way.
 - Devnet mode reads the public devnet RPC, which rate-limits. A busy day would need a dedicated endpoint.
 - The mainnet payout claim has no browser check.
