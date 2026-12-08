@@ -1,20 +1,45 @@
 # Front Row
 
-One live screen for every match you have money on.
+Front Row shows your prediction market positions as live 3D stadiums. Every position you hold sits on one screen next to its live score, and every trade is a Solana transaction.
 
-![Front Row in devnet mode with two seats held: Barcelona to beat Manchester City, and the Pacers to beat the Heat](docs/front-row.png)
+[![The opening of the demo video: the app with three devnet positions held while the Warriors score](docs/demo.gif)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo)
 
-Front Row is a game-day view for Solana prediction markets. Each match on the board is a small 3D stadium floating over the clouds. The score and the clock come from the live feed, the crowd is coloured by each side's price, and a yellow flag stands on the pitch wherever you hold a position. You buy a side or cash out with one tap, and the trade lands on Solana.
-
-Open it and you are trading on Solana devnet within about ten seconds. The app makes a wallet for you in the browser, fills it with test USDC, and every buy after that is a real transaction you can open on Solana Explorer. Nothing is installed and nothing is at stake.
+[Watch the demo video (2 min 18 s)](https://github.com/letranminhdat1516/frontrow/releases/tag/demo) | [How it uses Solana](#how-it-uses-solana) | [Run it](#run-it) | [How it was checked](#how-it-was-checked) | [Not done yet](#not-done-yet)
 
 Built for the Solana "Perps and Prediction Markets" hackathon, December 2026.
 
+## Contents
+
+- [The problem](#the-problem)
+- [What Front Row does](#what-front-row-does)
+- [How to read a stadium](#how-to-read-a-stadium)
+- [Three ways to play](#three-ways-to-play)
+- [How it uses Solana](#how-it-uses-solana)
+- [Run it](#run-it)
+- [Where things are](#where-things-are)
+- [How it was checked](#how-it-was-checked)
+- [Not done yet](#not-done-yet)
+- [For judges](#for-judges)
+- [Built with](#built-with)
+
 ## The problem
 
-A fan who bets on three or four matches in one evening has those positions spread over a list of rows. Following them means opening each market in turn, and the score is somewhere else again.
+A fan who holds positions on three or four matches in one evening has them spread over a list of rows. Following them means opening each market in turn, and the scores are in another app. When a goal goes in, the fan has to work out which position just moved.
 
 Solana's November 2026 Request for Startups asked for a "game-day mode for prediction markets": one live screen that gathers a fan's positions across several matches, built on a market layer that already exists. Front Row is that screen.
+
+## What Front Row does
+
+![Front Row in devnet mode with two seats held: Barcelona to beat Manchester City, and the Pacers to beat the Heat](docs/front-row.png)
+
+Each match on the board is a small 3D stadium floating over the clouds. The score and the clock come from the live feed, the crowd is coloured by each side's price, and a yellow flag stands on the pitch wherever you hold a position.
+
+- Watch up to nine matches at once: the ones in play, plus the biggest games about to start. Click an island, use the strip at the bottom, or press the left and right arrow keys.
+- Buy a side from the yellow ticket. Stakes are $5, $10, $25 or $50, and the ticket shows what you get if you are right before you commit.
+- See every position in "Your seats": what it cost, what it sells for now, and what it pays on a win.
+- Cash out any seat at the current price, or claim it once the match is settled.
+
+Open the app and you are trading on Solana devnet within about ten seconds. It makes a wallet for you in the browser and fills it with test USDC. Every buy after that is a real transaction you can open on Solana Explorer. Nothing is installed and nothing is at stake.
 
 ## How to read a stadium
 
@@ -37,13 +62,6 @@ Nothing in the scene is decoration. Each part shows one number.
 
 Soccer, basketball, tennis, American football and hockey each have their own pitch. Stands and end zones take the teams' real colours from the feed.
 
-## What you can do
-
-- Watch up to nine matches at once: the ones in play, plus the biggest games about to start. Click an island, use the strip at the bottom, or press the left and right arrow keys.
-- Buy a side from the yellow ticket. Stakes are $5, $10, $25 or $50, and the ticket shows what you get if you are right before you commit.
-- See every position in "Your seats": what it cost, what it sells for now, and what it pays on a win.
-- Cash out any seat at the current price, or claim it once the match is settled.
-
 ## Three ways to play
 
 | | Devnet | Practice | Real money |
@@ -57,6 +75,21 @@ Soccer, basketball, tennis, American football and hockey each have their own pit
 New visitors start on devnet. If devnet does not answer, the app drops to practice and says so.
 
 ## How it uses Solana
+
+```mermaid
+flowchart LR
+  jup["Jupiter Prediction API"]
+  server["Front Row server<br/>(Next.js routes)"]
+  browser["Browser<br/>3D board, ticket, seats"]
+  pmamm["pm-AMM program<br/>Solana devnet"]
+  mainnet["Jupiter prediction markets<br/>Solana mainnet"]
+
+  jup -- "scores, clocks, prices, results" --> server
+  server -- "match board" --> browser
+  browser -- "swap, signed by the browser wallet" --> pmamm
+  server -- "open market, settle from the real result" --> pmamm
+  browser -- "order, signed by Phantom or Solflare" --> mainnet
+```
 
 Scores, clocks and real-world prices for every mode come from the [Jupiter Prediction API](https://developers.jup.ag/docs/prediction).
 
@@ -82,6 +115,8 @@ A devnet pool's price moves only when someone trades in it, so it drifts away fr
 
 ## Run it
 
+You need Node.js 20 or newer and pnpm.
+
 ```bash
 pnpm install
 pnpm dev
@@ -89,7 +124,34 @@ pnpm dev
 
 Open http://localhost:3000. Practice and real-money modes need no setup.
 
-Devnet mode needs one devnet-only keypair on the server, with some devnet SOL from https://faucet.solana.com. Put it in `.env.local` as `DEVNET_BUILDER_KEY` (see `.env.example`). Without it the app falls back to practice.
+Devnet mode needs one devnet-only keypair on the server, with some devnet SOL from https://faucet.solana.com. Copy `.env.example` to `.env.local` and set `DEVNET_BUILDER_KEY`. Without it the app falls back to practice.
+
+Every setting is optional:
+
+| Variable | What it is for |
+| --- | --- |
+| `DEVNET_BUILDER_KEY` | Devnet-only keypair that opens and settles the test markets and gives new players SOL for fees |
+| `DEVNET_RPC_URL`, `NEXT_PUBLIC_DEVNET_RPC_URL` | Devnet RPC endpoints. The default is the public one, which rate-limits |
+| `JUP_API_KEY` | Raises the rate limit on the server-side match board. It stays on the server |
+| `NEXT_PUBLIC_RPC_URL` | Mainnet RPC used to send payout claims |
+| `TRUSTED_PROXY_HOPS` | Only when self-hosting behind your own reverse proxies. Leave empty on Vercel |
+
+## Where things are
+
+| Path | What is in it |
+| --- | --- |
+| `src/lib/board.ts` | Turns Jupiter events and scores into the board of up to nine matches |
+| `src/lib/server/board.ts` | Server-side fetch of the board and of match results |
+| `src/lib/devnet.ts` | The browser wallet and the devnet buy, cash-out and claim |
+| `src/lib/server/devnet.ts` | Opening and settling pm-AMM markets, and funding new players |
+| `src/lib/server/limits.ts` | Rate limits for the two routes that spend the server's devnet SOL |
+| `src/lib/jup.ts` | Browser client for Jupiter orders, positions and claims |
+| `src/lib/ledger.ts` | The practice ledger |
+| `src/lib/hooks.ts` | Polling, the three trading paths, and the list of seats |
+| `src/components/scene/` | The 3D world: islands, stands, crowd, ball, flag and fireworks |
+| `src/components/hud/` | The ticket, seats, scoreboard, match strip, feed and top bar |
+| `src/app/api/` | `board`, `devnet/markets`, `devnet/market` and `devnet/fund` |
+| `scripts/e2e.mjs` | The browser checks |
 
 ## How it was checked
 
@@ -108,16 +170,30 @@ The browser checks drive headless Chrome through four runs:
 - Real mode against the live Jupiter API with an empty test wallet: the wallet connects, positions load, the order reaches Jupiter, Jupiter refuses it for lack of funds, and the app says so in plain words without asking for a signature.
 - Real mode with Jupiter's order endpoints replaced by stand-ins shaped like its documented responses: the order carries the right owner, market, side, stake and mint; the wallet signs once; the signature verifies against the wallet's key; the position shows up as a seat; cash-out does the same in reverse.
 
-Settlement was checked separately on devnet: a five-minute market named after a Jupiter market that had already resolved was opened, bought into, left to close, settled by the app's server from Jupiter's result, and claimed.
+Settlement was checked separately on devnet: a five-minute market named after a Jupiter market that had already resolved was opened, bought into, left to close, settled by the app's server from Jupiter's result, and claimed. The demo video shows that claim.
 
 ## Not done yet
 
 - No mainnet trade has been placed with real funds. The stand-in run proves this app's side of the Jupiter exchange, not Jupiter's.
+- The app is not hosted yet. It runs from this repository with the two commands above.
 - Devnet markets have thin test liquidity, so a $50 buy moves the price a long way.
 - Devnet mode reads the public devnet RPC, which rate-limits. A busy day would need a dedicated endpoint.
 - The mainnet payout claim has no browser check.
 - Jupiter rejects mainnet buy orders from US, South Korean and Australian IP addresses. Devnet and practice work everywhere.
 - Only the match-winner market of each event is shown. Spreads, totals and props are left out on purpose.
+
+## For judges
+
+The hackathon judges four things. This is where each one is answered.
+
+| Criterion | Where to look |
+| --- | --- |
+| A real user and problem | [The problem](#the-problem). The brief comes from Solana's own Request for Startups |
+| A working end-to-end demo | The [demo video](https://github.com/letranminhdat1516/frontrow/releases/tag/demo) buys, cashes out, settles and claims on devnet, and opens one buy on Solana Explorer. `FRONTROW_DEVNET=1 pnpm e2e` repeats the buy and cash-out and looks both transactions up on chain |
+| A reason it belongs on Solana | [How it uses Solana](#how-it-uses-solana). Both market layers it trades on, pm-AMM and Jupiter's prediction markets, are Solana programs, so the app needed no contract of its own |
+| Quality of execution | [How it was checked](#how-it-was-checked) and [Not done yet](#not-done-yet) |
+
+The repository started from `create-next-app` on 8 December 2026. All game, data and trading code was written after that, during the hackathon.
 
 ## Built with
 
@@ -126,7 +202,3 @@ Next.js 16, React 19, three.js through React Three Fiber and drei, anime.js, zus
 `src/lib/pmamm/helpers.ts` is copied unchanged from the pm-AMM hackathon kit, and the browser wallet in `src/lib/devnet.ts` follows that kit's burner-wallet pattern.
 
 The stadiums are built from primitives in code. Pitch markings and the stadium screen are painted on canvases at run time. There are no 3D model files in the repository.
-
-## Built during the hackathon
-
-The repository started from `create-next-app` on 8 December 2026. All game, data and trading code was written after that.
