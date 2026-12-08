@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { RawPosition } from "./jup";
 import { START_CASH, type Ledger } from "./ledger";
+import { STATIC_SITE } from "./site";
 import type { Board, SideKey } from "./types";
 
 export type Mode = "practice" | "devnet" | "real";
@@ -40,7 +41,7 @@ export const useUI = create<UIState>()(
   persist(
     (set) => ({
       // New visitors start on devnet: one tap gives them an on-chain trade.
-      mode: "devnet",
+      mode: STATIC_SITE ? "practice" : "devnet",
       picked: false,
       selectedId: null,
       sideKey: null,

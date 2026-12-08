@@ -1,5 +1,6 @@
 "use client";
 
+import { STATIC_SITE } from "@/lib/site";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useState } from "react";
@@ -22,11 +23,13 @@ function Pennant() {
 function ModeSwitch() {
   const mode = useUI((s) => s.mode);
   const setMode = useUI((s) => s.setMode);
-  const options: [Mode, string][] = [
+  const all: [Mode, string][] = [
     ["practice", "Practice"],
     ["devnet", "Devnet"],
     ["real", "Real money"],
   ];
+  // Devnet needs this app's server, which static hosting does not have.
+  const options = STATIC_SITE ? all.filter(([value]) => value !== "devnet") : all;
   return (
     <div role="group" aria-label="Play with" className="sticker flex rounded-full bg-board p-1">
       {options.map(([value, label]) => (

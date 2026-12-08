@@ -1,5 +1,7 @@
 "use client";
 
+import { boardSource } from "./board-source";
+import { STATIC_SITE } from "./site";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -42,6 +44,17 @@ const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
 
 /** Polls the board and reports score changes to the feed. */
+const browserBoard = boardSource(() => ({}), 15_000);
+
+/** The board from this app's server, or straight from Jupiter on static hosting. */
+async function readBoard(): Promise<Board> {
+  if (STATIC_SITE) return browserBoard();
+  const res = await fetch("/api/board", { cache: "no-store" });
+  const body = (await res.json()) as Board & { error?: string };
+  if (!res.ok || body.error) throw new Error(body.error ?? "Board unavailable");
+  return body;
+}
+
 export function useBoardPolling() {
   const prev = useRef<Board | null>(null);
   useEffect(() => {
@@ -52,10 +65,8 @@ export function useBoardPolling() {
     };
     async function tick() {
       try {
-        const res = await fetch("/api/board", { cache: "no-store" });
-        const body = (await res.json()) as Board & { error?: string };
+        const body = await readBoard();
         if (!alive) return;
-        if (!res.ok || body.error) throw new Error(body.error ?? "Board unavailable");
         const before = prev.current;
         if (before) {
           for (const m of body.matches) {
@@ -126,6 +137,10 @@ export function useDevnetSession() {
   const mode = useUI((s) => s.mode);
   useEffect(() => {
     if (mode !== "devnet") return;
+    if (STATIC_SITE) {
+      useUI.getState().fallBack();
+      return;
+    }
     void startDevnet().then(() => {
       // A visitor who never chose devnet should not be left on a dead screen.
       const ui = useUI.getState();

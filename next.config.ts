@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
+// PAGES=1 builds the static copy served from GitHub Pages at /frontrow.
+const pages = process.env.PAGES === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Static export does not support cacheComponents or partialPrefetching yet.
+  ...(pages
+    ? { output: "export" as const, basePath: "/frontrow", distDir: ".next-pages", images: { unoptimized: true } }
+    : { cacheComponents: true, partialPrefetching: true }),
   turbopack: {
     resolveAlias: {
       // @anchor-lang/core references Node's fs in its browser build.
